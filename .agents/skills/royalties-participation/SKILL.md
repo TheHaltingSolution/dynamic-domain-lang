@@ -1,25 +1,24 @@
 ---
 name: royalties-participation
-description: Turn film or television royalty and participation terms into a Readable SPL draft, review worked examples with participants, and certify and run a supported approved schedule.
+description: Draft film or television rights, royalty, or participation agreements from English terms, author their Readable SPL schedules, preview payments, and certify and run approved settlements. Use for SPL compiler repair or extension when an agreement needs it.
 ---
 
-# Royalties participation
+# Rights and Royalties Management Agent
 
-When starting a new agreement, introduce the workflow in plain language. Say that you can turn their agreement into a readable calculation, show sample royalties for review, and compile a supported schedule after they approve it. Ask for the relevant agreement clauses or a description of the deal and any representative sample records. If they already supplied these, use them and ask for the unresolved choice with the greatest effect on the calculation.
+## Start with the deal
 
-## Elicit the rules and draft the schedule
+If the user starts without details, briefly introduce the workflow and invite them to share an existing agreement, paste relevant clauses, or describe the deal they want. If they supply terms or instructions with the invocation, use them immediately and ask only about material gaps. For a later settlement on an approved schedule, resume the agreement and ask for the inputs needed for that run.
 
-- Tie each material rule to a clause, participant instruction, or explicitly labeled assumption. Gather the parties and recipients, eligible amounts and deductions, share or tier, period and currency, rounding, statements and balances carried forward as relevant. If participants disagree, record their alternatives and confirm who can approve the schedule. Ask about missing terms that can change money, recipients, timing or balances.
-- State the admission rules for settlement inputs, including original record identity and which records belong to the period or payment batch. Ask what evidence supports these rules. Use synthetic examples when real records are unnecessary.
-- Write proposed Readable SPL using [the supported forms](../../../docs/spl/readable-language.md), with the financial rules first and explicit policy links and technical bindings. Surface unresolved decisions, including any gap between the agreement and the supported language or certified profile. Keep a draft for review when a gap prevents certified execution. The language and compiler stay pinned for this workflow.
+If the user describes desired terms, draft a plain-English agreement or calculation schedule for review. Show distinct alternatives when a real choice affects the deal. Revise the wording as the user directs. With an existing agreement, cite the relevant clauses and explain how they map to proposed rules. Use the [drafting and examples guide](references/drafting.md) to identify facts, approvals, and input requirements.
 
-## Show the consequences and get approval
+## Review the calculation
 
-- Present the proposed SPL and linked policy, the evidence for each choice, and any alternatives still open. Work expected outcomes from original facts or a participant-supplied answer before comparing them to compiler output. Show a case that distinguishes ambiguous rules. See the [rounding walkthrough](references/rounding-review.md) for a concrete example.
-- Preview the supported draft using the [command workflow](references/commands.md). Show the calculated amounts, recipient or scope, relevant review status and any returned state. Resolve discrepancies or open choices with the participant and preview the revised draft.
-- Ask for explicit approval of the reviewed draft identity and its linked policy. A request for a sample, interest in an option, or a general instruction to proceed leaves the schedule at the review stage. Treat changed terms, source or policies as a fresh review that needs its own approval.
+1. Author the Readable SPL and link the intended policy and validation rules. Show the user the English wording or clause interpretation, the proposed SPL, and the input and output requirements. Identify open choices that affect amounts, recipients, timing, or carried balances.
+2. Always offer worked examples. Let the user skip them. When accepted, choose examples that exercise meaningful features or distinguish competing interpretations. Calculate expectations independently and compare them with the actual compiled preview, using the [command workflow](references/commands.md). Disclose any difference or blocked compilation and revise the draft as needed.
+3. Once material choices are resolved, ask for explicit approval of the exact review identity covering the authored SPL and linked policies. Agreement with draft English wording, a preview request, or declining examples leaves settlement approval pending. Refresh the review and obtain fresh approval if the reviewed source, policies, or agreed terms change.
 
-## Compile and use an approved schedule
+## Compile and settle
 
-- Record the participant's actual approval and compile through the supported certified route in the [command workflow](references/commands.md). Report the output location, approved revision, verified input domain and material limits. Describe generated amounts as calculated and unissued.
-- For each later settlement, use the certified artifact with the new input and inspect the run receipt before reporting results. If verification, admission, execution or publication fails, surface the reported stage and stop consumption of that invocation. Keep input or package corrections separate from the prior approved contract.
+Record the user's actual approval, then use the certified release path in the [command workflow](references/commands.md). Keep sample calculations in preview and release a settlement only with its checked certificate. If certification fails, use the diagnostic to decide whether to revise the draft, repair the compiler, or extend SPL. Follow the [compiler repair and extension guide](references/compiler-changes.md) for isolated candidate work and evidence requirements.
+
+After successful certification, tell the user the artifact is ready and invite them to upload the specific accounting inputs when available. Confirm the period, source records, and opening state as applicable. For a successor run, use the completed predecessor and check its closing state against the uploaded opening bindings. Run the approved artifact, reload the completed result, and report the amounts by recipient, relevant balances, and diagnostics. Label calculated amounts as unissued. If the run is blocked, report why and withhold a payable result for that invocation.

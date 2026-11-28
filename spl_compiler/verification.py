@@ -145,21 +145,22 @@ def _release(work, bundle, receipt):
         os.rename(staged, bundle)
 
 
-def certify(source, bundle, *, link=None, mode="single"):
+def certify(source, bundle, *, link=None, mode="single", diagnostic_paths=None):
     """Publish one new bundle after independent checks and kernel proof succeed."""
     with tempfile.TemporaryDirectory(prefix="spl-verification-") as directory:
         work = Path(directory)
         authored, manifest = _prepare(work, source, link)
-        paths = {authored: source}
+        labels = diagnostic_paths or {}
+        paths = {authored: labels.get(source, source)}
         if manifest is not None:
-            paths[manifest] = link
+            paths[manifest] = labels.get(link, link)
         receipt = _check(work, authored, manifest, mode=mode, paths=paths)
         with _at("release"):
             _release(work, bundle, receipt)
         return receipt
 
 
-def _verify(work, bundle):
+def _verify(work, bundle, *, expected_certificate=None):
     bundle = Path(bundle)
     with _at("certificate"):
         receipt_path = bundle / "certificate.json"
@@ -169,6 +170,8 @@ def _verify(work, bundle):
             fail("VERIFICATION_CERTIFICATE_MISSING", f"Certificate is missing: {receipt_path}")
         if type(certificate) is not dict or certificate.get("format") != FORMAT:
             fail("VERIFICATION_CERTIFICATE_FORMAT", "Expected a comparative SPL certificate")
+        if expected_certificate is not None and digest(certificate) != expected_certificate:
+            fail("VERIFICATION_CERTIFICATE_MISMATCH", "The bundle differs from the approved release certificate")
         names = {"consumed.source.spl", "typed-ir.json", "Settlement.lean"}
         files = certificate.get("files")
         if type(files) is not dict or set(files) not in (names, names | {"consumed.link.json"}):
@@ -196,24 +199,49 @@ def verify(bundle):
         return _verify(Path(directory), bundle)
 
 
-def _execute(bundle, bindings, *, native, evidence_dir=None):
+def _native_target(work):
+    with _at("native-build"):
+        if os.name != "nt":
+            fail("VERIFICATION_NATIVE_PLATFORM", "The pinned ahead-of-time build currently uses Windows Lake")
+        from .compact_execution import compiled_target
+        executable = compiled_target(work)
+        expected = file_digest(work / "Settlement.exe")
+        if file_digest(executable) != expected:
+            fail("VERIFICATION_EXECUTABLE_CHANGED", "Native executable differs from the recorded build")
+        return executable, expected
+
+
+def build_native(bundle, *, expected_certificate, executable, build_record):
+    """Prepare native release files in caller-owned private staging."""
+    with tempfile.TemporaryDirectory(prefix="spl-verification-") as directory:
+        work = Path(directory)
+        receipt = _verify(work, bundle, expected_certificate=expected_certificate)
+        _, expected = _native_target(work)
+        with _at("native-build"):
+            shutil.copyfile(work / "Settlement.exe", executable)
+            shutil.copyfile(work / "native-build.json", build_record)
+            if file_digest(executable) != expected:
+                fail("VERIFICATION_EXECUTABLE_CHANGED", "Native release copy differs from the recorded build")
+            if _runtime_identity() != receipt["lean_runtime_sha256"]:
+                fail("VERIFICATION_RUNTIME_CHANGED", "Lean runtime changed during the native build")
+            return expected
+
+
+def _execute(bundle, bindings, *, native, evidence_dir=None, expected_certificate=None, expected_executable=None):
     with tempfile.TemporaryDirectory(prefix="spl-verification-") as directory:
         work = Path(directory)
         inputs = work / "bindings.json"
         with _at("bindings"):
             inputs.write_bytes(_read(bindings))
-        receipt = _verify(work, bundle)
+        receipt = _verify(work, bundle, expected_certificate=expected_certificate)
         evidence = {"certificate_sha256": digest(receipt), "bindings_sha256": file_digest(inputs)}
         if native:
+            executable, expected = _native_target(work)
             with _at("native-build"):
-                if os.name != "nt":
-                    fail("VERIFICATION_NATIVE_PLATFORM", "The pinned ahead-of-time build currently uses Windows Lake")
-                from .compact_execution import _stage, compiled_target
-                executable = compiled_target(work)
-                expected = file_digest(work / "Settlement.exe")
-                if file_digest(executable) != expected:
-                    fail("VERIFICATION_EXECUTABLE_CHANGED", "Native executable differs from the recorded build")
+                if expected_executable is not None and expected != expected_executable:
+                    fail("VERIFICATION_EXECUTABLE_CHANGED", "Native build differs from the approved executable")
             with _at("execution"):
+                from .compact_execution import _stage
                 output = loads(_read(_stage([executable, inputs], work / "execution")))
                 if file_digest(executable) != expected:
                     fail("VERIFICATION_EXECUTABLE_CHANGED", "Native executable changed during execution")

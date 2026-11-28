@@ -13,6 +13,9 @@ appendices](../../cases/validation/README.md) provide linkable rules for two
 input formats.
 The [skill packaging plan](skill-packaging-plan.md) records the future package
 features, the certificate release gate, and the compiler repair workflow.
+The [source distribution guide](skill-distribution.md) describes the phase-one
+package. The [conversation sandbox](../../validation/royalties_skill/README.md)
+contains phase-two participant profiles and review criteria.
 
 The [bounded research checkpoint](release-checkpoint-2026-11-25.md) records
 the selected release profiles and measured capacity. The

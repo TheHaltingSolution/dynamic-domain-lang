@@ -8,8 +8,11 @@ for the Readable SPL certification phase and its
 [release reproduction guide](docs/spl/release-reproduction.md) gives the
 frozen regression and native reserve commands.
 
-Invoke `$royalties-participation` in a project conversation to try the
-[royalties authoring skill](.agents/skills/royalties-participation/SKILL.md).
+Invoke `$royalties-participation` in a project conversation to use the
+[Rights and Royalties Management Agent](.agents/skills/royalties-participation/SKILL.md).
+The [source distribution guide](docs/spl/skill-distribution.md) covers building
+and checking a package. The [conversation sandbox](validation/royalties_skill/README.md)
+prepares isolated fictional participant trials.
 The [certification pilot](docs/spl/certification-pilot.md) explains the two
 executable Readable SPL schedules, approval workflow, proof scope, and tests.
 
