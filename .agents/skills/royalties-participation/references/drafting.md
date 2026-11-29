@@ -10,6 +10,12 @@ If a clause admits materially different readings, show the smallest alternatives
 that expose the choice and label unresolved terms. Tie each material rule to the
 agreed wording, a user instruction, or a proposed assumption awaiting review.
 
+Present the financial rules, recipients, and balances in the main schedule.
+Use plain names for lookups and derived values, and put transport fields and
+record construction in the supporting bindings wherever the grammar allows.
+Keep the rounding point and any validation that can block payment visible in
+the review.
+
 Collect only what the calculation depends on. Typical terms include party and
 recipient identity, agreement and asset scope, eligible cash or revenue, deductions,
 share or tier, period boundary, currency, rounding, statements, and treatment of

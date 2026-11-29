@@ -25,6 +25,12 @@ the extension, and make corresponding compiler, runtime, and verification
 changes where the feature requires them. Keep the checker's independent meaning
 and exact source-to-artifact checks intact.
 
+Before asking for approval of a repaired or extended candidate, explain the
+change in the conversation. Name the language rule added or corrected and
+summarize what changed in the applicable compiler, runtime, verifier, and
+tests. Link the exact candidate diff and checked evidence. Identify any
+pending checks and the scope of the certificate.
+
 Run the pinned build and smoke checks, the failing case, focused positive and
 negative regressions, and the release suite before candidate promotion. Recheck
 existing contract and saved-state compatibility for the touched boundary. Obtain
