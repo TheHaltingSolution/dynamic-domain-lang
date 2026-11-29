@@ -13,7 +13,7 @@ import unicodedata
 from typing import Any, Callable
 
 from .model import CheckedSchedule, Diagnostic, MapValue, OptionValue, Outcome, QuantityValue, RateValue, SPLException, Type, encode_value
-from .dimensions import (DIMENSIONAL_VALUES, dimension_key, dimensional_binary, is_zero,
+from .dimensions import (DIMENSIONAL_VALUES, dimension_key, dimensional_binary, is_zero, money_admitted,
                          typed_zero, validate_currency, validate_unit, with_number,
                          BASE_ADMISSION, BASE_MEANINGS, conversion_factor)
 from .instant import parse_instant
@@ -47,6 +47,8 @@ def decode_value(value: Any, typ: Type, pointer: str = "input", *, context=BASE_
     if value is None:
         error("NULL_NOT_ALLOWED", "Explicit null is not a value")
     if typ.name == "Money":
+        if not money_admitted(typ.args[0].name, context):
+            error("UNSUPPORTED_CURRENCY", f"Currency {typ.args[0].name} lacks admission")
         if not isinstance(value, dict) or set(value) != {"value", "currency"}:
             error("INVALID_MONEY", "Expected exactly value and currency fields")
         if value["currency"] != typ.args[0].name:
@@ -395,6 +397,20 @@ class Evaluator:
             return results
         if kind == "call":
             name, args = node["name"], node["args"]
+            if name == "convert_eur_to_usd":
+                amount, receipt_date, quote = [self.expr(arg, env) for arg in args]
+                if not quote["id"] or not quote["evidence_ref"]:
+                    raise SPLException("FX_QUOTE_EVIDENCE", "The quote requires original evidence")
+                if (quote["from_currency"], quote["to_currency"]) != ("EUR", "USD"):
+                    raise SPLException("FX_QUOTE_DIRECTION", "The quote must be directed EUR to USD")
+                if quote["effective_date"] != receipt_date:
+                    raise SPLException("FX_QUOTE_DATE", "The quote must be effective on the receipt date")
+                rate = quote["usd_per_eur"]
+                if rate <= 0:
+                    raise SPLException("FX_QUOTE_RATE", "The directed rate must be positive")
+                result = amount * rate
+                self.observe(node, name, operands=[amount, receipt_date, quote], result=result)
+                return result
             if name == "convert_quantity":
                 value = self.expr(args[0], env)
                 target, relation = (self.expr(arg, env) for arg in args[1:])

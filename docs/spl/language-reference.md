@@ -143,7 +143,7 @@ case-view types, rather than executable examples in the existing toy compiler.
 | --- | --- |
 | `Bool`, `Int`, `Nat` | Boolean and unbounded signed/nonnegative integers; no machine overflow semantics. |
 | `Ratio` | Exact rational; decimal literals denote exact fractions. Share ranges require explicit validation. |
-| `Money<USD>` | Exact rational with currency tag; fractional cents exist until explicit rounding. This slice supports USD only. |
+| `Money<USD>` | Exact rational with currency tag; fractional cents exist until explicit rounding. The base profile supports USD. The opt-in [EUR-to-USD feature](../../cases/verification-fx/README.md) adds `Money<EUR>` and a directed, dated conversion. |
 | `Date`, `Period` | Gregorian local date and half-open `[start,end)` interval with start before end. |
 | `Id<K>`, enums | Opaque identifiers qualified by schema kind; finite versioned codes. |
 | `Option<T>` | Present or absent, never implicitly zero, empty text or false. |

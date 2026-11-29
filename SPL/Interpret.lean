@@ -143,6 +143,7 @@ private def roundValue (meanings : Dimensions.Meanings) (value quantum mode : Va
 
 private def builtin (context : Context) (name : String) (values : List Value) : Eval Value := do
   match name, values with
+  | "convert_eur_to_usd", [amount, receiptDate, quote] => convertEurToUsd amount receiptDate quote
   | "convert_quantity", [.quantity source number, .text target, .text relation] =>
     let _ ← magnitudeWith context.meanings (.quantity source number)
     let factor ← Dimensions.conversionFactor context.owner source target relation

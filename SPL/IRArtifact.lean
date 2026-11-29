@@ -38,6 +38,9 @@ private partial def walk (extended : Bool) (meanings : Dimensions.Meanings)
           let some signature := signatures.lookup label | reject
           unless (← get value "parameters") == (← get signature "parameters") &&
               (← get mdata "type") == (← get signature "result") do reject
+    if entries.get? "kind" == some (.str "money") then
+      let currency ← text (← get value "currency")
+      unless Dimensions.moneyAdmitted meanings.features currency do reject
     if entries.get? "kind" == some (.str "quantity") || entries.get? "kind" == some (.str "rate") then
       let unit ← text (← get value "unit")
       unless Dimensions.known meanings unit do reject

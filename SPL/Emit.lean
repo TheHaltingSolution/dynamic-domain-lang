@@ -229,6 +229,7 @@ mutual
         ") (fun _ => " ++ (← expression args[1]! env) ++ ")")
       let values ← args.mapM fun e => do pure ("(← " ++ (← expression e env) ++ ")")
       let target ← match name with
+        | "convert_eur_to_usd" => pure "convertEurToUsd"
         | "convert_quantity" => pure ("convertQuantity " ++ admissionSource config.owner ++ " _spl_dimension_meanings")
         | "abs" => pure (if config.extended then "absoluteWith _spl_dimension_meanings" else "absolute")
         | "min" => pure "extrema false"

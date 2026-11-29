@@ -12,6 +12,7 @@ from .model import QuantityValue, RateValue, SPLException, Type
 
 UNIT_DICTIONARY = "spl.units/1"
 UNITS = frozenset({"Download", "UsageMinute"})
+FX_FEATURE = "spl.fx.eur-usd/1"
 USAGE_FEATURE = "spl.usage-time/1"
 USAGE_RELATION = "spl.usage-time/1:minute-hour"
 
@@ -75,7 +76,8 @@ class FeatureDefinition:
 
 FEATURE_CATALOG = (FeatureDefinition(USAGE_FEATURE, (UNIT_DEFINITIONS[2].identifier,),
                                      (CONVERSION_RELATIONS[0].identifier,), ("convert_quantity",),
-                                     "spl.units.usage-time/1", "spl.conversions.usage-time/1"),)
+                                     "spl.units.usage-time/1", "spl.conversions.usage-time/1"),
+                   FeatureDefinition(FX_FEATURE, (), (), ("convert_eur_to_usd",), "", ""))
 
 
 def _features(features):
@@ -197,6 +199,10 @@ def validate_unit(unit: str, context=None) -> None:
     admitted_names = UNITS | {entry.name for entry in UNIT_DEFINITIONS if entry.identifier in extra_ids}
     if not isinstance(unit, str) or unit not in admitted_names:
         raise SPLException("UNSUPPORTED_UNIT", "Only Download and UsageMinute are admitted by spl.units/1")
+
+
+def money_admitted(currency: str, context) -> bool:
+    return currency == "USD" or (currency == "EUR" and FX_FEATURE in context.features)
 
 
 def validate_currency(currency: str) -> None:

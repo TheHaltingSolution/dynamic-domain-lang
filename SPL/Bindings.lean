@@ -271,6 +271,7 @@ partial def decodeWith (context : Dimensions.Meanings) (type : Check.Ty) (value 
       if !text.toList.all (fun c => c.toNat < 128) then throw "UNSUPPORTED_IDENTIFIER_PROFILE"
     return .text text
   | .money currency =>
+    unless Dimensions.moneyAdmitted context.features currency do throw "UNSUPPORTED_CURRENCY"
     let _ ← exactFields value ["value", "currency"]
     unless (← str (← value.getObjVal? "currency")) == currency do throw "UNSUPPORTED_CURRENCY"
     return .num (← exact (← value.getObjVal? "value"))

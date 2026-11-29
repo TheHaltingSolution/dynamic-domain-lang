@@ -273,6 +273,8 @@ class _Emitter:
             if name == "get_or":
                 return _do([],f"SPL.getOr (← {self.expression(args[0],env)}) (fun _ => {self.expression(args[1],env)})")
             values = [f"(← {self.expression(arg, env)})" for arg in args]
+            if name == "convert_eur_to_usd":
+                return _do([], "SPL.convertEurToUsd " + " ".join(values))
             if name == "convert_quantity":
                 owner = expr.get("_admission", BASE_ADMISSION)
                 owner_source = "({ features := " + _list(_string(x) for x in owner.features) + " } : SPL.Dimensions.Admission)"

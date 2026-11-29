@@ -139,7 +139,8 @@ mutual
           pure (match mt with | .map k _ => [some mt, some k] | _ => [])
         else pure []
       let hints : List (Option Check.Ty) :=
-        if name == "convert_quantity" then [none, some Check.textTy, some Check.textTy]
+        if name == "convert_eur_to_usd" then [some Check.eurTy, some Check.dateTy, some Check.fxQuoteTy]
+        else if name == "convert_quantity" then [none, some Check.textTy, some Check.textTy]
         else if name == "none" then []
         else if name == "some" then (match ty with | .option t => [some t] | _ => [])
         else if name == "get_or" then [some (.option ty), some ty]

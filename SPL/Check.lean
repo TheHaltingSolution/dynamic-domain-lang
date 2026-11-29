@@ -28,6 +28,11 @@ def dateTy : Ty := .atom "Date"
 def instantTy : Ty := .atom "Instant"
 def textTy : Ty := .atom "Text"
 def usdTy : Ty := .money "USD"
+def eurTy : Ty := .money "EUR"
+
+private def moneyType : Ty → Bool
+  | .money _ => true
+  | _ => false
 def idTy (name : String) : Ty := .atom ("Id:" ++ name)
 def periodTy : Ty := .record "Period" [("start", dateTy), ("end", dateTy)]
 
@@ -143,6 +148,10 @@ partial def keyType : Ty → Bool
   | .tuple items => items.length ≥ 2 && items.all keyType
   | _ => false
 
+def fxQuoteTy : Ty := .record "literal"
+  [("id", textTy), ("evidence_ref", textTy), ("effective_date", dateTy),
+   ("from_currency", textTy), ("to_currency", textTy), ("usd_per_eur", ratioTy)]
+
 partial def parseTypeWith (admission : Dimensions.Admission) : TypeExpr → Except Diagnostic Ty
   | .record fields => do
     let names := fields.map Prod.fst
@@ -155,6 +164,9 @@ partial def parseTypeWith (admission : Dimensions.Admission) : TypeExpr → Exce
       if !args.isEmpty then error "TYPE_ARITY" (name ++ " has no type arguments") else pure (.atom name)
     else match name, args with
       | "Money", [.named "USD" []] => pure usdTy
+      | "Money", [.named "EUR" []] =>
+        if Dimensions.moneyAdmitted admission.features "EUR" then pure eurTy
+        else error "UNSUPPORTED_CURRENCY" "Money<EUR> requires uses \"spl.fx.eur-usd/1\""
       | "Money", [.named currency []] => error "UNSUPPORTED_CURRENCY" s!"Money<{currency}> is unsupported; use Money<USD>"
       | "Money", _ => error "TYPE_ARITY" "Money requires one currency argument, as in Money<USD>"
       | "Quantity", [.named unit []] =>
@@ -321,12 +333,12 @@ partial def inferRawWith (settings : Inference) (context : Context) (expression 
       return boolTy
     let (a, b) ← if isNumber left && !isNumber right then do
         let b ← inferWith settings context right
-        let hint := if op == "*" && (b == usdTy || dimensional b) then some ratioTy else dimensionless b
+        let hint := if op == "*" && (moneyType b || dimensional b) then some ratioTy else dimensionless b
         let a ← inferWith settings context left hint
         pure (a, b)
       else do
         let a ← inferWith settings context left
-        let hint := if (op == "*" || op == "/") && (a == usdTy || dimensional a) then some ratioTy else dimensionless a
+        let hint := if (op == "*" || op == "/") && (moneyType a || dimensional a) then some ratioTy else dimensionless a
         let b ← inferWith settings context right (if isNumber right then hint else none)
         pure (a, b)
     if ["==", "!=", "<", "<=", ">", ">="].contains op then
@@ -343,13 +355,13 @@ partial def inferRawWith (settings : Inference) (context : Context) (expression 
       match a, b with
       | .quantity u, .rate v c | .rate v c, .quantity u => if u == v then return .money c
       | _, _ => pure ()
-      if a == usdTy && b == ratioTy then return usdTy
-      if a == ratioTy && b == usdTy then return usdTy
-      if compatible a b && a != usdTy && !dimensional a then return a
+      if moneyType a && b == ratioTy then return a
+      if a == ratioTy && moneyType b then return b
+      if compatible a b && !moneyType a && !dimensional a then return a
     if op == "/" then
       if dimensional a && b == ratioTy then return a
       if dimensional a && compatible a b then return ratioTy
-      if a == usdTy && b == ratioTy then return usdTy
+      if moneyType a && b == ratioTy then return a
       if a == usdTy && b == usdTy then return ratioTy
       if a == b && (a == ratioTy || a == .atom "Rational") then return a
     error "TYPE_MISMATCH" (s!"Operator {op} is not defined for {reprStr a} and {reprStr b}") span
@@ -444,6 +456,15 @@ partial def inferRawWith (settings : Inference) (context : Context) (expression 
     let _ ← inferWith callee nested body (some resultTy)
     pure resultTy
   | .call span name args =>
+    if name == "convert_eur_to_usd" then
+      unless Dimensions.hasBuiltin settings.lexical name do
+        error "UNSUPPORTED_BUILTIN" "convert_eur_to_usd requires uses \"spl.fx.eur-usd/1\"" span
+      let [amount, receiptDate, quote] := args
+        | return ← error "BUILTIN_ARITY" "Expected EUR amount, receipt date and directed quote" span
+      let _ ← inferWith settings context amount (some eurTy)
+      let _ ← inferWith settings context receiptDate (some dateTy)
+      let _ ← inferWith settings context quote (some fxQuoteTy)
+      return usdTy
     if name == "convert_quantity" then
       unless Dimensions.hasBuiltin settings.lexical name do
         error "UNSUPPORTED_BUILTIN"

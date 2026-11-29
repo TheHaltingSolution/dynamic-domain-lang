@@ -233,7 +233,7 @@ def _check_capabilities(descriptor, syntax):
         # resemblance to a future namespace must not change old behavior.
         if feature.identifier not in declared_features and feature.identifier not in owner.features:
             continue
-        for namespace in (feature.unit_dictionary, feature.relation_dictionary):
+        for namespace in filter(None, (feature.unit_dictionary, feature.relation_dictionary)):
             family = namespace.rsplit("/", 1)[0] + "/"
             if any(key.startswith(family) and key != namespace for key in dictionaries):
                 fail("MODULE_DIMENSION_DICTIONARY", "Unsupported declared catalog version")

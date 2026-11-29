@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 
 from .model import BOOL, DATE, INSTANT, INT, RATIO, TEXT, USD, CheckedSchedule, SPLException, Type
-from .dimensions import (validate_currency, validate_unit, admission, DimensionAdmission, BASE_ADMISSION,
+from .dimensions import (money_admitted, validate_currency, validate_unit, admission, DimensionAdmission, BASE_ADMISSION,
                          meanings, conversion_factor, has_builtin)
 
 
@@ -139,9 +139,12 @@ def type_from_ast(value: dict[str, Any], context=BASE_ADMISSION) -> Type:
             fail("TYPE_ARITY", f"{name} does not take type arguments")
         return Type(name)
     if name == "Money":
-        if len(args) != 1 or args[0]["name"] != "USD" or args[0].get("args"):
-            fail("UNSUPPORTED_CURRENCY", "The implemented profile supports Money<USD> only")
-        return USD
+        if len(args) != 1 or args[0].get("args") or args[0].get("fields"):
+            fail("UNSUPPORTED_CURRENCY", "Expected a supported currency")
+        currency = args[0]["name"]
+        if money_admitted(currency, context):
+            return Type("Money", (Type(currency),))
+        fail("UNSUPPORTED_CURRENCY", f"Money<{currency}> is unsupported by the selected profile")
     if name in {"Quantity", "Rate"}:
         if len(args) != (1 if name == "Quantity" else 2):
             fail("TYPE_ARITY", f"{name} has invalid dimension argument count")
@@ -156,6 +159,11 @@ def type_from_ast(value: dict[str, Any], context=BASE_ADMISSION) -> Type:
     if name == "Id" and len(args) == 1 and not args[0].get("args"):
         return ident(args[0]["name"])
     fail("UNSUPPORTED_TYPE", f"Unsupported type {name}")
+
+
+EUR = Type("Money", (Type("EUR"),))
+FX_QUOTE = Type("Record", fields=(("id", TEXT), ("evidence_ref", TEXT), ("effective_date", DATE),
+                                ("from_currency", TEXT), ("to_currency", TEXT), ("usd_per_eur", RATIO)))
 
 
 def compatible(left: Type, right: Type) -> bool:
@@ -384,7 +392,7 @@ class Checker:
             if op == "/":
                 if left.name == "Money" and right == RATIO:
                     return left
-                if left.name == "Money" and compatible(left, right):
+                if left == right == USD:
                     return RATIO
                 if left == right == RATIO or left == right == Type("Rational"):
                     return left
@@ -512,6 +520,11 @@ class Checker:
             return Type("List", (self.expr(node["yield"], local, hint),))
         if kind == "call":
             name, args = node["name"], node["args"]
+            if name == "convert_eur_to_usd" and has_builtin(self.admission, name):
+                self.arity(node, 3)
+                for arg, typ in zip(args, (EUR, DATE, FX_QUOTE)):
+                    self.expr(arg, scope, typ)
+                return USD
             if name == "convert_quantity" and has_builtin(self.admission, name):
                 self.arity(node, 3)
                 if any(arg["kind"] != "text" for arg in args[1:]):

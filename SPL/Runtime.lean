@@ -557,6 +557,20 @@ def unaryWith (context : Dimensions.Meanings) (op : String) (value : Value) : Ev
     pure ()
   unary op value
 
+/-- Exact EUR-to-USD conversion. The checker and input decoder establish the money
+and date types. This primitive validates the selected quote before multiplication. -/
+def convertEurToUsd (amount receiptDate quote : Value) : Eval Value := do
+  let id ← asText (← field quote "id")
+  let evidence ← asText (← field quote "evidence_ref")
+  unless !id.isEmpty && !evidence.isEmpty do throw "FX_QUOTE_EVIDENCE"
+  unless (← asText (← field quote "from_currency")) == "EUR" &&
+      (← asText (← field quote "to_currency")) == "USD" do throw "FX_QUOTE_DIRECTION"
+  unless (← asText (← field quote "effective_date")) == (← asText receiptDate) do
+    throw "FX_QUOTE_DATE"
+  let rate ← asNum (← field quote "usd_per_eur")
+  unless rate > 0 do throw "FX_QUOTE_RATE"
+  pure (.num ((← asNum amount) * rate))
+
 def convertQuantity (owner : Dimensions.Admission) (context : Dimensions.Meanings)
     (value target relation : Value) : Eval Value := do
   let .quantity source number := value | throw "TYPE_MISMATCH"

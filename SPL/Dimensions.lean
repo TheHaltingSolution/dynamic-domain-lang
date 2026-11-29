@@ -8,6 +8,11 @@ def dictionary : String := "spl.units/1"
 def units : List String := ["Download", "UsageMinute"]
 def admitted (unit : String) : Bool := units.contains unit
 
+def fxFeature : String := "spl.fx.eur-usd/1"
+
+def moneyAdmitted (features : List String) (currency : String) : Bool :=
+  currency == "USD" || (currency == "EUR" && features.contains fxFeature)
+
 def usageFeature : String := "spl.usage-time/1"
 def usageRelation : String := "spl.usage-time/1:minute-hour"
 
@@ -69,7 +74,8 @@ structure Feature where
 
 def catalog : List Feature := [
   ⟨usageFeature, ["spl.units.usage-time/1:UsageHour"], [usageRelation], ["convert_quantity"],
-    "spl.units.usage-time/1", "spl.conversions.usage-time/1"⟩]
+    "spl.units.usage-time/1", "spl.conversions.usage-time/1"⟩,
+  ⟨fxFeature, [], [], ["convert_eur_to_usd"], "", ""⟩]
 
 def selected (features : List String) : List Feature := catalog.filter (fun entry => features.contains entry.id)
 

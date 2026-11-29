@@ -5,7 +5,7 @@ gate prevents artifact consumers from silently dropping extension metadata.
 """
 from .codecs import fail, DataError
 from .dimensions import (admission, meanings, UNIT_DEFINITIONS, CONVERSION_RELATIONS,
-                         selected_features, validate_unit)
+                         money_admitted, selected_features, validate_unit)
 from .model import SPLException
 
 
@@ -87,6 +87,8 @@ def _validate_ir_artifact(value):
                             validate_unit(typ.get("unit"), own_context)
                         except SPLException:
                             reject("Signature unit lacks owner admission")
+                    if typ.get("kind") == "money" and not money_admitted(typ.get("currency"), own_context):
+                        reject("Signature currency lacks owner admission")
                     for child in typ.values():
                         signature_units(child)
             signature_units(signature)
@@ -111,6 +113,8 @@ def _validate_ir_artifact(value):
                     if (signature is None or node["parameters"] != signature["parameters"]
                             or node["meta"]["type"] != signature["result"]):
                         reject("Application differs from linked signature")
+            if node.get("kind") == "money" and not money_admitted(node.get("currency"), context):
+                reject("Currency lacks admission")
             if node.get("kind") in {"quantity", "rate"}:
                 try:
                     validate_unit(node.get("unit"), context)
