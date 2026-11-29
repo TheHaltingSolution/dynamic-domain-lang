@@ -68,7 +68,7 @@ private abbrev Target := String × String
 private abbrev Names := List (String × Target)
 
 private def builtins (features : List String := []) : List String := ["filter", "map", "sum", "sort_by", "min", "max", "instant",
-  "in_period", "is_calendar_quarter", "add_calendar_months", "quantize", "require_some", "tuple", "tuple_get",
+  "in_period", "is_calendar_quarter", "is_calendar_month", "add_calendar_months", "quantize", "require_some", "tuple", "tuple_get",
   "make_map", "lookup", "entries", "group_by", "join", "left_join", "some", "none", "get_or", "is_some", "append", "concat"] ++
   Dimensions.builtinNames features
 

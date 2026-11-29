@@ -190,16 +190,61 @@ private partial def operators (chars : List Char) (inside : Bool := false)
     if inside then c :: operators rest (escaped || c != '"') (!escaped && c == '\\')
     else if c == '"' then c :: operators rest true false
     else
-      match [(" less ", " - "), (" plus ", " + "), (" of ", " * ")].find?
+      match [(" is at least ", " >= "), (" is at most ", " <= "),
+          (" is greater than ", " > "), (" is less than ", " < "),
+          (" less ", " - "), (" plus ", " + "), (" of ", " * ")].find?
           (fun p => chars.take p.1.length == p.1.toList) with
       | some (a, b) => b.toList ++ operators (chars.drop a.length)
       | none => c :: operators rest
 
-private partial def expression (config : Config) (text : String) : String :=
+-- Phrases used as grammar separators never split a quoted string or core expression.
+private def splitPhrase (text phrase : String) : Option (String × String) := Id.run do
+  let chars := text.toList
+  let needle := phrase.toList
+  let mut tail := chars
+  let mut inside := false
+  let mut escaped := false
+  let mut depth := 0
+  let mut offset := 0
+  for c in chars do
+    if !inside && depth == 0 && tail.take needle.length == needle then
+      return some (String.ofList (chars.take offset), String.ofList (tail.drop needle.length))
+    if inside then
+      inside := escaped || c != '"'
+      escaped := !escaped && c == '\\'
+    else if c == '"' then inside := true
+    else if ['(', '[', '{'].contains c then depth := depth + 1
+    else if [')', ']', '}'].contains c then depth := depth - 1
+    offset := offset + 1
+    tail := tail.drop 1
+  return none
+
+private partial def expression (config : Config) (text : String) : String := Id.run do
+  if (config.aliases.lookup text).isNone then
+    if let some (amount, rule) := splitPhrase text " rounded to USD cents using " then
+      let (mode, fn) := match splitPhrase rule " under " with
+        | some (mode, name) => (mode, resolve config name)
+        | none => (rule, "quantize")
+      let mode := match mode with
+        | "half-even" => "half_even"
+        | "half-away-from-zero" => "half_away_from_zero"
+        | "toward-zero" => "toward_zero"
+        | "floor" => "floor"
+        | "ceiling" => "ceiling"
+        | _ => ""
+      if !amount.isEmpty && !mode.isEmpty && identifier fn then
+        return fn ++ "(" ++ expression config amount ++ ", USD 0.01, \"" ++ mode ++ "\")"
+    if text.startsWith "the total " then
+      if let some (value, label) := splitPhrase (cut text 10) " across " then
+        if let some iteration := config.iterations.find? (·.phrase == label) then
+          return "sum(" ++ iteration.collection ++ ", " ++ iteration.item ++ " => " ++ expression config value ++ ")"
+    if text.startsWith "the number of " then
+      if let some iteration := config.iterations.find? (·.phrase == cut text 14) then
+        return "sum(" ++ iteration.collection ++ ", " ++ iteration.item ++ " => 1)"
   let text := resolve config text true
   let low := text.startsWith "the lesser of "
   let high := text.startsWith "the greater of "
-  if low || high then
+  return if low || high then
     let parts := (cut text (if low then 14 else 15)).splitOn " and "
     if parts.length == 2 then
       (if low then "min(" else "max(") ++ expression config parts[0]! ++ ", " ++
@@ -207,9 +252,14 @@ private partial def expression (config : Config) (text : String) : String :=
     else text
   else String.ofList (operators (percentages text.toList))
 
+private partial def reportFields (text : String) : List String :=
+  match splitPhrase text "," with
+  | some (first, rest) => strip first :: reportFields rest
+  | none => [strip text]
+
 private def report (config : Config) (line : Line) (text : String) : Except Diagnostic String := do
-  if !(text.contains ',') || text.startsWith "{" then return expression config text
-  let parts := (text.splitOn ",").map strip
+  let parts := reportFields text
+  if parts.length == 1 then return expression config text
   let values ← parts.mapM fun phrase => do
     let field ← match config.fields.find? (fun p => p.1 == phrase) with
       | some p => pure p.2
@@ -227,14 +277,14 @@ private structure Definition where
 private def definition (config : Config) (line : Line) : Except Diagnostic Definition := do
   unless line.text.endsWith "." do failure line "Readable statements must end with a period"
   let text := unlast line.text
-  let isParts := text.splitOn " is "
-  let parts := if isParts.length == 2 then isParts else text.splitOn " are "
-  unless parts.length == 2 do failure line "Expected name is/are expression."
-  let target := resolve config parts[0]!
+  let some (name, value) := splitPhrase text " is " <|> splitPhrase text " are "
+    | failure line "Expected name is/are expression."
+  let target := resolve config name
   unless identifier target do failure line "Definition name needs an explicit identifier binding"
-  let cited := parts[1]!.splitOn " citing "
-  unless cited.length ≤ 2 do failure line "Only one citation is permitted per definition"
-  return { target := target, value := expression config cited[0]!, line := line, citation := if cited.length == 2 then " citing " ++ cited[1]! else "" }
+  let (value, citation) := match splitPhrase value " citing " with
+    | some (value, cite) => (value, " citing " ++ cite)
+    | none => (value, "")
+  return { target, value := expression config value, line, citation }
 
 private def branch (config : Config) (rules : Array Line) (index parent : Nat) :
     Except Diagnostic (Array Definition × Nat) := do
@@ -366,22 +416,32 @@ private partial def compileBlock (config : Config) (rules : Array Line)
     else
       if text.startsWith "Account for each " && text.endsWith "." then
         let phrase := middle text 17
-        unless phrase == "calendar quarter" && config.aliases.any (fun p => p.1 == phrase) do
-          failAt line "Account for each calendar quarter requires an explicit calendar quarter binding"
+        unless ["calendar quarter", "calendar month"].contains phrase && config.aliases.any (fun p => p.1 == phrase) do
+          failAt line "Account for each calendar quarter or month requires an explicit binding for that period"
         emit ("define accounting_period = " ++ expression config phrase ++ ";") line
-        emit "require is_calendar_quarter(accounting_period) else \"READABLE_CALENDAR_QUARTER_REQUIRED\";" line
+        if phrase == "calendar month" then
+          emit "require is_calendar_month(accounting_period) else \"READABLE_CALENDAR_MONTH_REQUIRED\";" line
+        else
+          emit "require is_calendar_quarter(accounting_period) else \"READABLE_CALENDAR_QUARTER_REQUIRED\";" line
       else if text.startsWith "Require " && text.endsWith "." then
-        let parts := (middle text 8).splitOn " or fail "
-        unless parts.length == 2 do failAt line "Require needs or fail quoted-diagnostic."
-        emit ("require " ++ expression config parts[0]! ++ " else " ++ parts[1]! ++ ";") line
+        let some (condition, diagnostic) := splitPhrase (middle text 8) " or fail "
+          | failAt line "Require needs or fail quoted-diagnostic."
+        emit ("require " ++ expression config condition ++ " else " ++ diagnostic ++ ";") line
       else if text.startsWith "Report by " && text.endsWith "." then
-        let parts := (unlast text).splitOn ": "
-        unless parts.length ≥ 2 do failAt line "Report by needs a label and expression"
-        emit ("yield " ++ (← liftResult (report config line (String.intercalate ": " (parts.drop 1)))) ++ ";") line
+        let value ← match splitPhrase (middle text 10) ": " <|> splitPhrase (middle text 10) " as " with
+          | some (_, value) => pure value
+          | none => failAt line "Report by needs a label and expression"
+        emit ("yield " ++ (← liftResult (report config line value)) ++ ";") line
       else if text.startsWith "Report " && text.endsWith "." then
-        let parts := (middle text 7).splitOn ": "
-        unless parts.length ≥ 2 do failAt line "Report needs quoted-port: expression."
-        emit ("emit " ++ parts[0]! ++ " = " ++ (← liftResult (report config line (String.intercalate ": " (parts.drop 1)))) ++ ";") line
+        let body := middle text 7
+        let (port, value) ← match splitPhrase body ": " with
+          | some parts => pure parts
+          | none =>
+            let (label, value) := (splitPhrase body " as ").getD (body, body)
+            match config.fields.lookup label with
+            | some field => pure ("\"" ++ field ++ "\"", value)
+            | none => failAt line "Natural report labels need a Field binding"
+        emit ("emit " ++ port ++ " = " ++ (← liftResult (report config line value)) ++ ";") line
       else if text.startsWith "Closing " then
         let value ← liftResult (definition config { line with text := cut text 8 })
         unless value.citation.isEmpty do failAt line "Closing citation belongs on the movement definition"
@@ -472,6 +532,46 @@ private def settlementRoles (source : String) (roles : Array (Option String))
 def isReadable (source : String) : Bool :=
   (strip source).startsWith "Participation Schedule for "
 
+/-- Inline named appendix checks at their point of use, preserving authored spans. -/
+private def applyAppendix (rules details : Array Line) : Except Diagnostic (Array Line) := do
+  let mut preamble : Array Line := #[]
+  let mut validations : List (String × Array Line) := []
+  let mut active : Option (Line × String × Array Line) := none
+  for line in details do
+    if let some (heading, label, checks) := active then
+      if line.indent > heading.indent then
+        unless line.text.startsWith "Require " do failure line "Validation groups contain Require statements"
+        active := some (heading, label, checks.push line)
+        continue
+      if checks.isEmpty then failure heading "Validation group requires at least one Require statement"
+      validations := (label, checks) :: validations
+      active := none
+    unless line.indent == 0 do failure line "Appendix statements must start in column one" "READABLE_INDENTATION"
+    if line.text.startsWith "Validation " && line.text.endsWith ":" then
+      let label := middle line.text 11
+      if label.isEmpty || (validations.lookup label).isSome then failure line "Validation group needs a unique label"
+      active := some (line, label, #[])
+    else if line.text.startsWith "Require " || line.text.startsWith "Incorporate " then
+      preamble := preamble.push line
+    else failure line "Expected an incorporated policy, a Require statement, or Validation name: in the appendix"
+  if let some (heading, label, checks) := active then
+    if checks.isEmpty then failure heading "Validation group requires at least one Require statement"
+    validations := (label, checks) :: validations
+  let mut output := preamble
+  let mut used : List String := []
+  for line in rules do
+    if line.text.startsWith "Check " && line.text.endsWith "." then
+      let name := middle line.text 6
+      let some checks := validations.lookup name | failure line "Check needs a named appendix validation group"
+      if output.size + checks.size > 100000 then
+        failure line "Expanded validation exceeds 100000 statements" "RESOURCE_LIMIT"
+      output := output ++ checks.map (fun check => { check with indent := line.indent })
+      used := name :: used
+    else output := output.push line
+  if let some (name, checks) := validations.find? (fun p => !used.contains p.1) then
+    failure checks[0]! ("Unused validation group: " ++ name)
+  return output
+
 def expand (source : String) : Except Diagnostic Expansion := do
   let lines ← sourceLines source
   let title := lines[0]?.getD default
@@ -480,6 +580,9 @@ def expand (source : String) : Except Diagnostic Expansion := do
   let footers := (List.range lines.size).filter fun i => lines[i]!.text == "Bindings:"
   unless footers.length == 1 do failure title "Exactly one explicit Bindings: footer is required"
   let split := footers[0]!
+  let appendices := (List.range split).filter fun i => lines[i]!.text == "Appendix:"
+  unless appendices.length ≤ 1 do failure title "Only one Appendix: heading is permitted"
+  let bodyEnd := appendices.head?.getD split
   let config ← parseBindings (lines.toList.drop (split + 1)).toArray
   let name ← match config.schedule with
     | some v => pure v
@@ -487,9 +590,13 @@ def expand (source : String) : Except Diagnostic Expansion := do
   let (metadata, metadataSpan) ← match config.metadata with
     | some v => pure v
     | none => failure lines[split]! "Bindings must explicitly declare Schedule and Using versions"
-  let rules := ((lines.toList.take split).drop 1).toArray
+  let rules := (lines.extract 1 bodyEnd)
   if rules.isEmpty then failure title "At least one readable rule is required"
   unless rules[0]!.indent == 0 do failure rules[0]! "Top-level rules must start in column one" "READABLE_INDENTATION"
+  let rules ← if appendices.isEmpty then pure rules else do
+    unless lines[bodyEnd]!.indent == 0 && lines[split]!.indent == 0 do
+      failure lines[bodyEnd]! "Appendix and Bindings headings must start in column one" "READABLE_INDENTATION"
+    applyAppendix rules (lines.extract (bodyEnd + 1) split)
   let initial := #[((s!"schedule {name} {metadata} " ++ "{"), title.span)] ++ config.declarations
   let multiple := (rules.toList.filter fun line => line.text.startsWith "For settlement with " && line.text.endsWith ":").length > 1
   let (_, state) ← (compileBlock config rules 0).run { output := initial, roles := initial.map (fun _ => none), multipleSettlements := multiple, authoredNames := authoredIdentifiers source }

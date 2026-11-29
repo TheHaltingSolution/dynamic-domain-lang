@@ -1,5 +1,8 @@
 # Implemented SPL features and verification scope
 
+For the current surface phrases for reports, totals, rounding, and validation
+appendices, see the [Readable SPL grammar](readable-language.md#closed-grammar).
+
 This inventory defines the starting scope for general certification. It records
 the executable language at commit `8f47311` and identifies the new work in
 this phase separately. The first release requires checked certificates for

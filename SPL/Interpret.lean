@@ -179,6 +179,16 @@ private def builtin (context : Context) (name : String) (values : List Value) : 
         | _, _, _, _ => false
       | _, _ => false
     pure (.flag valid)
+  | "is_calendar_month", [period] =>
+    let start ← asText (← field period "start")
+    let finish ← asText (← field period "end")
+    match start.splitOn "-", finish.splitOn "-" with
+    | [year, month, "01"], [endYear, endMonth, "01"] =>
+      match year.toNat?, month.toNat?, endYear.toNat?, endMonth.toNat? with
+      | some y, some m, some ey, some em =>
+        pure (.flag (m ≥ 1 && m ≤ 12 && (if m == 12 then ey == y + 1 && em == 1 else ey == y && em == m + 1)))
+      | _, _, _, _ => pure (.flag false)
+    | _, _ => pure (.flag false)
   | "abs", [value] =>
     let n ← magnitudeWith context.meanings value
     pure (withMagnitude value (if n < 0 then -n else n))

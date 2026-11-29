@@ -649,7 +649,7 @@ class Checker:
                 self.expr(args[0], scope, DATE)
                 self.expr(args[1], scope, PERIOD)
                 return BOOL
-            if name == "is_calendar_quarter":
+            if name in {"is_calendar_quarter", "is_calendar_month"}:
                 self.arity(node, 1)
                 self.expr(args[0], scope, PERIOD)
                 return BOOL

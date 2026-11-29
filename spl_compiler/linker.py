@@ -13,7 +13,7 @@ from .model import SPLException
 from .parser import parse
 from .dimensions import admission, selected_features
 
-BUILTINS = frozenset("filter map sum sort_by min max instant in_period is_calendar_quarter add_calendar_months quantize require_some tuple tuple_get make_map lookup entries group_by join left_join some none get_or is_some append concat".split())
+BUILTINS = frozenset("filter map sum sort_by min max instant in_period is_calendar_quarter is_calendar_month add_calendar_months quantize require_some tuple tuple_get make_map lookup entries group_by join left_join some none get_or is_some append concat".split())
 
 
 def link_schedule(schedule: dict, manifest: dict) -> dict:

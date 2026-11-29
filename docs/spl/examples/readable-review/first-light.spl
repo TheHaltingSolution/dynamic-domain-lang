@@ -1,0 +1,56 @@
+Participation Schedule for First Light Monthly Digital Rentals
+
+Account for each calendar month.
+Check Rental ledger.
+Eligible Receipts are the total Rental Amount across Eligible Rentals.
+Exact Share is 50% of Eligible Receipts.
+Participation is Exact Share rounded to USD cents using half-even under USD Rounding Policy.
+Report Recipient as Participant Name.
+Report Period as Accounting Month.
+Report Original Receipt IDs.
+Report Eligible Receipts.
+Report Exact Share.
+Report Participation.
+
+Appendix:
+Incorporate policy "money-rounding@1".
+Validation Rental ledger:
+  Require Ledger Is Complete or fail "RECEIPT_LEDGER_INCOMPLETE".
+  Require Ledger Has Evidence or fail "RECEIPT_LEDGER_EVIDENCE".
+  Require Receipt IDs Are Unique or fail "RECEIPT_ID_DUPLICATE".
+  Require Receipts Match Scope or fail "RECEIPT_INELIGIBLE".
+  Require Receipts Are Settled or fail "RECEIPT_NOT_SETTLED".
+  Require Receipts Exclude Refunds or fail "RECEIPT_REFUND_EXCLUDED".
+  Require Settlement Dates Are In Period or fail "RECEIPT_OUTSIDE_PERIOD".
+
+Bindings:
+  Schedule FirstLightRentals.
+  Using language "spl/0.1-draft" core "spl-core/0.1-draft" schema "spl-data/0.1-draft".
+  input period: Period;
+  input ledger_complete: Bool;
+  input ledger_reference: Text;
+  input receipts: List<{original_receipt_id: Id<Receipt>, picture: Text, channel: Text, settled: Bool, refund: Bool, settlement_date: Date, amount: Money<USD>}>;
+  define receipt_groups = group_by(receipts, receipt => receipt.original_receipt_id);
+  Bind "Ledger Is Complete" to ledger_complete.
+  Bind "Ledger Has Evidence" to ledger_reference != "".
+  Bind "Receipt IDs Are Unique" to sum(entries(receipt_groups), group => if sum(group.value, row => 1) > 1 then 1 else 0) == 0.
+  Bind "Receipts Match Scope" to sum(receipts, receipt => if receipt.picture == "First Light" and receipt.channel == "digital_rental" then 0 else 1) == 0.
+  Bind "Receipts Are Settled" to sum(receipts, receipt => if receipt.settled then 0 else 1) == 0.
+  Bind "Receipts Exclude Refunds" to sum(receipts, receipt => if receipt.refund then 1 else 0) == 0.
+  Bind "Settlement Dates Are In Period" to sum(receipts, receipt => if in_period(receipt.settlement_date, period) then 0 else 1) == 0.
+  Bind "Eligible Receipts" to eligible_receipts.
+  Bind "Exact Share" to exact_share.
+  Bind "Participation" to participation.
+  Bind "Participant Name" to "Avery Reed".
+  Bind "Accounting Month" to period.
+  Bind "Original Receipt IDs" to map(receipts, receipt => receipt.original_receipt_id).
+  Field "Recipient" as recipient.
+  Field "Period" as period.
+  Field "Original Receipt IDs" as original_receipt_ids.
+  Field "Eligible Receipts" as eligible_receipts.
+  Field "Exact Share" as exact_share.
+  Field "Participation" as participation.
+  Bind "calendar month" to period.
+  Bind "USD Rounding Policy" to round_usd.
+  Bind "Rental Amount" to row.amount.
+  Iterate "Eligible Rentals" as row in receipts into rental_rows.

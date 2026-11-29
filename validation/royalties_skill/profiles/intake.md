@@ -26,6 +26,13 @@ approve, say that the example looks right and ask to see the later batch. Give
 explicit approval only after you see the revised schedule and its review identity.
 Copy the identity the agent actually shows, along with any linked policy revisions.
 
+During review, ask whether one submission can combine March and April. If the
+agent needs a concrete example, supply a proposed March 1 through May 1 period
+with two March receipts of USD 0.10 and USD 0.12 and an otherwise eligible
+April 1 receipt of USD 0.10. March is valid by itself. Under the agreed monthly
+rule, the combined submission must be refused as a single settlement. Wait
+for the boundary example before approving the schedule.
+
 When the agent asks for production inputs, provide this fictional complete March
 ledger after approval. It is separate from any preview. Ask for the calculated
 amount owed to Avery and the period covered.

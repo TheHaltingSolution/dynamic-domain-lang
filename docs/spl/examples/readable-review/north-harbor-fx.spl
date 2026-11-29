@@ -1,0 +1,62 @@
+Participation Schedule for North Harbor and Imani Brooks
+
+Check Receipt feed.
+For settlement with Imani Brooks:
+  Domestic USD Gross is the total Domestic Receipt Amount across Domestic Receipts citing "Count eligible USD receipts at face value".
+  Converted USD Gross is the total USD Conversion Amount across Converted Receipts citing "Convert eligible EUR receipts at evidenced daily quotes".
+  Eligible USD Settlement Gross is Domestic USD Gross plus Converted USD Gross.
+  Exact Royalty is 10% of Eligible USD Settlement Gross citing "Imani Brooks royalty".
+  Payable Royalty is Exact Royalty rounded to USD cents using half-even citing "Round once after participation".
+  Report Royalty Statement as Agreement, Participant, Pool, Period, Eligible USD Settlement Gross, Exact Royalty, Payable Royalty.
+  Report Domestic Receipts.
+  Report Converted Receipts.
+
+Appendix:
+Validation Receipt feed:
+  Require Valid Receipt Feed or fail "NH_RECEIPT_FEED".
+
+Bindings:
+  Schedule NorthHarborImaniBrooksTypedFX.
+  Using language "spl/0.1-draft" core "spl-core/0.1-draft" schema "spl-data/0.1-draft" uses "spl.fx.eur-usd/1".
+  input agreement_id: Id<Agreement>;
+  input imani_brooks_id: Id<Participant>;
+  input pool_id: Id<Pool>;
+  input period: Period;
+  input usd_receipts: List<{id: Text, source_ref: Text, receipt_date: Date, amount: Money<USD>, eligible: Bool}>;
+  input eur_receipts: List<{id: Text, source_ref: Text, receipt_date: Date, amount: Money<EUR>, eligible: Bool}>;
+  input quotes: List<{id: Text, evidence_ref: Text, effective_date: Date, from_currency: Text, to_currency: Text, usd_per_eur: Ratio}>;
+  define usd_ids = map(usd_receipts, r => r.id);
+  define eur_ids = map(eur_receipts, r => r.id);
+  define receipt_ids = concat(usd_ids, eur_ids);
+  define checked_ids = for each rid in receipt_ids { require rid != "" else "NH_RECEIPT_PROVENANCE"; require sum(filter(receipt_ids, other => other == rid), other => 1) == 1 else "NH_DUPLICATE_RECEIPT"; yield rid; };
+  define checked_usd = for each r in usd_receipts { require r.source_ref != "" else "NH_RECEIPT_PROVENANCE"; require in_period(r.receipt_date, period) else "NH_RECEIPT_PERIOD"; yield r; };
+  define checked_eur = for each r in eur_receipts { require r.source_ref != "" else "NH_RECEIPT_PROVENANCE"; require in_period(r.receipt_date, period) else "NH_RECEIPT_PERIOD"; yield r; };
+  define domestic = filter(checked_usd, r => r.eligible);
+  define converted = for each r in filter(checked_eur, item => item.eligible) { define dated_quotes = filter(quotes, q => q.effective_date == r.receipt_date); define quote_count = sum(dated_quotes, q => 1); require quote_count > 0 else "NH_FX_QUOTE_UNAVAILABLE"; require quote_count == 1 else "NH_FX_QUOTE_AMBIGUOUS"; define usd = sum(dated_quotes, q => convert_eur_to_usd(r.amount, r.receipt_date, q)); yield {receipt: r, source_currency: "EUR", applied_quotes: dated_quotes, usd: usd}; };
+  Settle "Imani Brooks" with imani_brooks_id.
+  Bind "Valid Receipt Feed" to sum(checked_ids, r => 1) == sum(checked_usd, r => 1) + sum(checked_eur, r => 1).
+  Bind "Domestic Receipts" to domestic.
+  Bind "Converted Receipts" to converted.
+  Bind "Domestic USD Gross" to domestic_gross.
+  Bind "Converted USD Gross" to converted_gross.
+  Bind "Eligible USD Settlement Gross" to usd_gross.
+  Bind "Exact Royalty" to exact_royalty.
+  Bind "Payable Royalty" to payable_royalty.
+  Bind "Agreement" to agreement_id.
+  Bind "Participant" to settlement_participant.
+  Bind "Pool" to pool_id.
+  Bind "Period" to period.
+  Field "Agreement" as agreement_id.
+  Field "Participant" as participant_id.
+  Field "Pool" as pool_id.
+  Field "Period" as period.
+  Field "Eligible USD Settlement Gross" as gross.
+  Field "Exact Royalty" as earned.
+  Field "Payable Royalty" as payable.
+  Bind "Domestic Receipt Amount" to row.amount.
+  Bind "USD Conversion Amount" to row.usd.
+  Iterate "Domestic Receipts" as row in domestic into domestic_rows.
+  Iterate "Converted Receipts" as row in converted into converted_rows.
+  Field "Royalty Statement" as payable.
+  Field "Domestic Receipts" as usd_receipts.
+  Field "Converted Receipts" as eur_receipt_valuations.

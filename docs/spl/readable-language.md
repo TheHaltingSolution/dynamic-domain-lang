@@ -17,6 +17,8 @@ remain deferred.
 The main schedule presents the financial rules first. An explicit `Bindings:`
 footer supplies technical identifiers, schema versions, inputs, state keys,
 collection selection, evidence references, participant scope and report fields.
+An optional `Appendix:` heading before `Bindings:` separates that technical
+material from the terms. See the [First Light, Quiet Bay, and North Harbor review examples](examples/readable-review/README.md).
 Economic choices in those declarations are part of the executable agreement.
 Following [LD-01-D1](implementation-answers.md), each example explicitly
 incorporates a versioned readable policy: [SV incurred-date](policies/sv-incurred.md),
@@ -73,6 +75,7 @@ occupies one line. Keywords and phrase names are case-sensitive.
 | --- | --- |
 | `Incorporate policy "identifier@version".` | Top-level, unique, versioned policy identity; emits a typed `Text` provenance definition with the authored span. Canonical execution resolves and pins its registered readable policy and checks declared implementation requirements |
 | `Account for each calendar quarter.` | Requires an explicit `calendar quarter` binding; defines `accounting_period` and requires `is_calendar_quarter(accounting_period)` |
+| `Account for each calendar month.` | Requires an explicit `calendar month` binding and a typed period starting on the first day of a month and ending at the first day of the next month |
 | `<name> is <expression>.` / `<name> are <expression>.` | Immutable `define`; a multiword target needs an explicit identifier binding |
 | `... citing "rule-id".` | Preserves the citation on the definition |
 | `Require <condition> or fail "CODE".` | The ordinary checked `require` declaration |
@@ -83,6 +86,47 @@ occupies one line. Keywords and phrase names are case-sensitive.
 | `Report by <label>: <expression>.` | A loop's yielded record/value |
 | `Report "port": <expression>.` | The ordinary checked output port |
 | `Report ...: <field name>, <field name>, ... .` | Builds a record using explicit `Field` declarations, keeping all columns visible in the financial schedule |
+| `Report Recipient as Participant Name.` | Uses the output key registered by `Field "Recipient" as recipient.` and evaluates `Participant Name` |
+| `Report Participant Name.` | Uses the same name for the value and its `Field` registration |
+| `Report by Picture as <expression>.` | An alternative phrasing for the value yielded by a collection loop |
+| `Check Receipt eligibility.` | Runs the `Require` statements in the named appendix validation group at this location |
+| `<amount> rounded to USD cents using half-even` | Exact USD cent quantization. Modes are `half-even`, `half-away-from-zero`, `toward-zero`, `floor`, and `ceiling`. Add `under <policy phrase>` to call an explicitly bound rounding function with the same argument shape. |
+| `the total <value> across <collection>` / `the number of <collection>` | Uses the collection's exact `Iterate` registration. An aggregate value can bind to the registered row, such as `Bind "Receipt Amount" to receipt.amount.` |
+| `<amount> is at least <minimum>` / `<amount> is at most <maximum>` | Uses the existing checked comparisons. `is greater than` and `is less than` are strict comparisons. |
+
+## Technical appendix
+
+Place `Appendix:` and `Bindings:` in column one. The section between them
+accepts policy incorporations, top-level `Require` statements, and named
+`Validation <label>:` groups containing indented `Require` statements. A
+top-level requirement in the appendix is a precondition and runs before the
+main schedule. Use a named group and a `Check <label>.` sentence to place a
+check after an intermediate calculation or inside a collection's scope.
+Checks run where named and retain the source location of the appendix rule.
+Unknown and unused groups fail compilation. Keep economically important
+scope, timing, and validation choices visible in the agreement review.
+
+```spl
+Account for each calendar month.
+Check Receipt eligibility.
+Gross Receipts are the total Receipt Amount across Eligible Receipts.
+Exact Share is 50% of Gross Receipts.
+Payable Share is Exact Share rounded to USD cents using half-even.
+Report Payable Share.
+
+Appendix:
+Validation Receipt eligibility:
+  Require Receipts Are Eligible or fail "INELIGIBLE_RECEIPT".
+Bindings:
+  // Supply the schedule versions, named bindings, and stable report keys.
+```
+
+The legacy colon report forms, inline `Require`, and `Bindings:` without an
+appendix remain supported. The phrases above are controlled syntax. When a
+calculation has no dedicated phrase, name it in the main schedule and bind
+the implementation in the appendix.
+
+## Linked policies
 
 Policy identities use nonempty ASCII names (`letters`, digits, `.`, `_`, `/`,
 `-`) followed by `@` and a nonempty version (letters, digits, `.`, `_`, `-`);

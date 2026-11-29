@@ -151,7 +151,7 @@ mutual
         else if name == "min" || name == "max" then [some ty, some ty]
         else if name == "add_calendar_months" then [some Check.dateTy, some (.atom "Nat"), some Check.textTy]
         else if name == "in_period" then [some Check.dateTy, some Check.periodTy]
-        else if name == "is_calendar_quarter" then [some Check.periodTy]
+        else if name == "is_calendar_quarter" || name == "is_calendar_month" then [some Check.periodTy]
         else if name == "instant" then [some Check.textTy]
         else if name == "quantize" then [some ty, some ty, some Check.textTy]
         else if name == "require_some" then [some (.option ty), some Check.textTy]
