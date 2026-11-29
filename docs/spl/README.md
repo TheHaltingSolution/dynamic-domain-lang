@@ -1,5 +1,10 @@
 # Screen Participation Language design
 
+Start with the [29 November research handoff](session-handoff-2026-11-29.md)
+for the current Readable syntax, trial evidence, compiler candidates, and
+next steps. Earlier handoffs preserve the decisions and evidence for their
+dated checkpoints.
+
 The [26 November session handoff](session-handoff-2026-11-26.md) gives the
 next steps for per-contract certification from Readable SPL. The
 [testing strategy](testing-strategy.md) records which promises should be
