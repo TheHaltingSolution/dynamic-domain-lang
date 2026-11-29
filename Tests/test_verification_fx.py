@@ -5,9 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from spl_compiler.codecs import exact, write_json
+from spl_compiler.codecs import DataError, exact, write_json
 from spl_compiler.lean_tools import ROOT
-from spl_compiler.model import SPLException
 from spl_compiler.source_verification import check_source
 from spl_compiler.verification import certify, run
 
@@ -33,13 +32,13 @@ class VerificationFXTests(unittest.TestCase):
             for code, invalid in controls.items():
                 with self.subTest(code=code):
                     path.write_text(invalid, encoding="utf-8")
-                    with self.assertRaises(SPLException) as caught:
+                    with self.assertRaises(DataError) as caught:
                         check_source(path)
                     self.assertEqual(caught.exception.code, code)
 
             path.write_text(source.replace("convert_eur_to_usd(r.amount,",
                                            "convert_eur_to_usd(USD 1,"), encoding="utf-8")
-            with self.assertRaises(SPLException) as caught:
+            with self.assertRaises(DataError) as caught:
                 check_source(path)
             self.assertEqual(caught.exception.code, "TYPE_MISMATCH")
 
