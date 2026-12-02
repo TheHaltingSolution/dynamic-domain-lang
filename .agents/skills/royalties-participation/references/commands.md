@@ -25,7 +25,11 @@ python -m spl_compiler.rights review WORKSPACE TERMS.md SOURCE.spl --mode single
 python -m spl_compiler.rights review SERIES_WORKSPACE TERMS.md SOURCE.spl --link LINK.json --mode series
 ```
 
-Present the review and its returned `review_sha256` to the participant. For an
+Present the review and its returned `review_sha256` to the participant. In
+Codex, use absolute Markdown file links such as
+`[Reviewed schedule](/C:/work/review/schedule.spl)` on Windows or
+`[Reviewed schedule](/work/review/schedule.spl)` on POSIX. Apply the same
+link format to the completed `result.json` after reload. For an
 optional example, build bindings using the schedule's declared input and opening
 types, then run the preview. Repeat for any additional samples the user accepts.
 The preview compiles and checks a private candidate and returns a sample outcome.
