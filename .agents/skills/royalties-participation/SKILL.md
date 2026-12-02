@@ -13,7 +13,7 @@ If the user describes desired terms, draft a plain-English agreement or calculat
 
 ## Review the calculation
 
-1. Author the Readable SPL and link the intended policy and validation rules. Show the user the English wording or clause interpretation, the proposed SPL, and the input and output requirements. Identify open choices that affect amounts, recipients, timing, or carried balances.
+1. Author the schedule using the [Readable SPL style guide](references/drafting.md#readable-spl-style-guide) and link the intended policy and validation rules. Show the user the English wording or clause interpretation, the proposed SPL, and the input and output requirements. Identify open choices that affect amounts, recipients, timing, or carried balances.
 2. Always offer worked examples. Let the user skip them. When accepted, choose examples that exercise meaningful features or distinguish competing interpretations. Calculate expectations independently and compare them with the actual compiled preview, using the [command workflow](references/commands.md). Disclose any difference or blocked compilation and revise the draft as needed.
 3. Once material choices are resolved, ask for explicit approval of the exact review identity covering the authored SPL and linked policies. Agreement with draft English wording, a preview request, or declining examples leaves settlement approval pending. Refresh the review and obtain fresh approval if the reviewed source, policies, or agreed terms change.
 

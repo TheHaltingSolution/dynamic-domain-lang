@@ -1,4 +1,5 @@
 import SPL.Parser
+import SPL.ReadableV2
 
 /-! Controlled readable SPL, version spl-readable/0.1-dev. Supporting declarations
 are explicit source, not built-in agreement policy. Expansion uses the existing
@@ -13,11 +14,7 @@ structure Expansion where
   metadataSpan : Span
   deriving Repr
 
-private structure Line where
-  text : String
-  indent : Nat
-  span : Span
-  deriving Inhabited
+private abbrev Line := SPL.ReadableV2.Line
 
 private def strip (s : String) : String := s.trimAscii.toString
 private def cut (s : String) (n : Nat) : String := String.ofList (s.toList.drop n)
@@ -577,6 +574,9 @@ def expand (source : String) : Except Diagnostic Expansion := do
   let title := lines[0]?.getD default
   unless title.text.startsWith "Participation Schedule for " do
     failure title "Expected Participation Schedule for title"
+  if lines[1]?.any (fun line => line.text == "Readable SPL 2.") then
+    let expansion ← SPL.ReadableV2.expand lines
+    return { source := expansion.source, origins := expansion.origins, metadataSpan := expansion.metadataSpan }
   let footers := (List.range lines.size).filter fun i => lines[i]!.text == "Bindings:"
   unless footers.length == 1 do failure title "Exactly one explicit Bindings: footer is required"
   let split := footers[0]!

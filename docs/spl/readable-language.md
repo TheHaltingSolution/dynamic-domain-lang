@@ -1,5 +1,9 @@
 # Readable SPL
 
+Schedules can opt into [Readable SPL 2](readable-v2-grammar.md) for directly
+declared names and automatic before-settlement checks. The forms below describe
+the earlier surface.
+
 `spl-readable/0.1-dev` is a controlled readable surface over the existing
 `spl/0.1-draft` source language. The native Lean frontend expands individual
 statements, parses the expansion into `SPL.Syntax.Schedule`, and passes that

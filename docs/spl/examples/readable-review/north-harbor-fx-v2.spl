@@ -1,0 +1,86 @@
+Participation Schedule for North Harbor and Imani Brooks
+Readable SPL 2.
+
+For settlement with Imani Brooks:
+  Domestic Receipts are select each Receipt in USD Receipt Feed where Receipt's Eligible.
+  Eligible EUR Receipts are select each Receipt in EUR Receipt Feed where Receipt's Eligible.
+  Converted Receipts are built for each Receipt in Eligible EUR Receipts:
+    Same Day Quotes are select each Quote in Exchange Quotes where (Quote's Effective Date is Receipt's Receipt Date).
+    Quote Count is the number of items in Same Day Quotes.
+    Require Quote Count is greater than 0 or fail "NH_FX_QUOTE_UNAVAILABLE".
+    Require Quote Count is 1 or fail "NH_FX_QUOTE_AMBIGUOUS".
+    Require every Quote in Same Day Quotes satisfies
+      (Quote's Quote ID is not "" and Quote's Evidence Reference is not "") or fail "FX_QUOTE_EVIDENCE".
+    Require every Quote in Same Day Quotes satisfies
+      (Quote's Source Currency is "EUR" and Quote's Target Currency is "USD") or fail "FX_QUOTE_DIRECTION".
+    Require every Quote in Same Day Quotes satisfies (Quote's USD per EUR Rate is greater than 0.0) or fail "FX_QUOTE_RATE".
+    Exact USD Amount is the total
+      (convert Receipt's Receipt Amount from EUR to USD on Receipt's Receipt Date using Quote)
+      for each Quote in Same Day Quotes.
+    Yield record of Original Receipt as Receipt, Original Currency as "EUR",
+      Applied Quotes as Same Day Quotes, USD Conversion Amount as Exact USD Amount.
+  Eligible USD Settlement Gross is (the total Receipt's Receipt Amount for each Receipt in Domestic Receipts)
+    plus (the total Conversion's USD Conversion Amount for each Conversion in Converted Receipts).
+  Exact Royalty is 10% of Eligible USD Settlement Gross.
+  Payable Royalty is Exact Royalty rounded to USD cents using half-even.
+  Report Royalty Statement as record of Agreement, Participant as Imani Brooks,
+    Pool, Reporting Period, Eligible USD Settlement Gross, Exact Royalty, Payable Royalty.
+  Report Domestic Receipts.
+  Report Converted Receipts.
+
+Before settlement:
+  Original Receipt IDs are (the list of Receipt's Original Receipt ID for each Receipt in USD Receipt Feed)
+    joined with (the list of Receipt's Original Receipt ID for each Receipt in EUR Receipt Feed).
+  Check each Receipt ID in Original Receipt IDs:
+    Require Receipt ID is not "" or fail "NH_RECEIPT_PROVENANCE".
+    Require (the number of items in (select each Other ID in Original Receipt IDs where (Other ID is Receipt ID))) is 1 or fail "NH_DUPLICATE_RECEIPT".
+  Check each Receipt in USD Receipt Feed:
+    Require Receipt's Source Reference is not "" or fail "NH_RECEIPT_PROVENANCE".
+    Require Receipt's Receipt Date is in Reporting Period or fail "NH_RECEIPT_PERIOD".
+  Check each Receipt in EUR Receipt Feed:
+    Require Receipt's Source Reference is not "" or fail "NH_RECEIPT_PROVENANCE".
+    Require Receipt's Receipt Date is in Reporting Period or fail "NH_RECEIPT_PERIOD".
+
+Bindings:
+  Schedule NorthHarborImaniBrooksTypedFX.
+  Using language "spl/0.1-draft" core "spl-core/0.1-draft" schema "spl-data/0.1-draft" uses "spl.fx.eur-usd/1".
+  input agreement_id: Id<Agreement>;
+  input imani_brooks_id: Id<Participant>;
+  input pool_id: Id<Pool>;
+  input period: Period;
+  input usd_receipts: List<{id: Text, source_ref: Text, receipt_date: Date, amount: Money<USD>, eligible: Bool}>;
+  input eur_receipts: List<{id: Text, source_ref: Text, receipt_date: Date, amount: Money<EUR>, eligible: Bool}>;
+  input quotes: List<{id: Text, evidence_ref: Text, effective_date: Date, from_currency: Text, to_currency: Text, usd_per_eur: Ratio}>;
+  Input "Agreement" is agreement_id.
+  Input "Imani Brooks" is imani_brooks_id.
+  Input "Pool" is pool_id.
+  Input "Reporting Period" is period.
+  Input "USD Receipt Feed" is usd_receipts.
+  Input "EUR Receipt Feed" is eur_receipts.
+  Input "Exchange Quotes" is quotes.
+  Column "Original Receipt ID" as id.
+  Column "Source Reference" as source_ref.
+  Column "Receipt Date" as receipt_date.
+  Column "Receipt Amount" as amount.
+  Column "Eligible" as eligible.
+  Column "Quote ID" as id.
+  Column "Effective Date" as effective_date.
+  Column "Evidence Reference" as evidence_ref.
+  Column "Source Currency" as from_currency.
+  Column "Target Currency" as to_currency.
+  Column "USD per EUR Rate" as usd_per_eur.
+  Column "USD Conversion Amount" as usd.
+  Field "Original Receipt" as receipt.
+  Field "Original Currency" as source_currency.
+  Field "Applied Quotes" as applied_quotes.
+  Field "USD Conversion Amount" as usd.
+  Field "Agreement" as agreement_id.
+  Field "Participant" as participant_id.
+  Field "Pool" as pool_id.
+  Field "Reporting Period" as period.
+  Field "Eligible USD Settlement Gross" as gross.
+  Field "Exact Royalty" as earned.
+  Field "Payable Royalty" as payable.
+  Field "Royalty Statement" as payable.
+  Field "Domestic Receipts" as usd_receipts.
+  Field "Converted Receipts" as eur_receipt_valuations.

@@ -5,6 +5,13 @@ for the current Readable syntax, trial evidence, compiler candidates, and
 next steps. Earlier handoffs preserve the decisions and evidence for their
 dated checkpoints.
 
+The [Readable SPL bindings proposal](readable-bindings-design.md) explores
+compiler-resolved names and visible collection rules for the three demos.
+The [Readable SPL 2 grammar](readable-v2-grammar.md) describes the opt-in
+implementation and links the executable examples.
+See the [full North Harbor review draft](examples/readable-review/north-harbor-bindings-draft.md)
+and the [saved royalties follow-up items](royalties-follow-up.md).
+
 The [26 November session handoff](session-handoff-2026-11-26.md) gives the
 next steps for per-contract certification from Readable SPL. The
 [testing strategy](testing-strategy.md) records which promises should be

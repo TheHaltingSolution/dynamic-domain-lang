@@ -10,14 +10,6 @@ If a clause admits materially different readings, show the smallest alternatives
 that expose the choice and label unresolved terms. Tie each material rule to the
 agreed wording, a user instruction, or a proposed assumption awaiting review.
 
-Present the financial rules, recipients, and balances in the main schedule.
-Use plain names for lookups and derived values, and put transport fields and
-record construction in the supporting bindings wherever the grammar allows.
-Prefer named reports, readable totals, and explicit phrases for rounding.
-Use an appendix for policy links and validation details, and name checks in
-the main schedule where their order or scope matters. Keep the rounding point
-and any validation that can block payment visible in the review.
-
 Collect only what the calculation depends on. Typical terms include party and
 recipient identity, agreement and asset scope, eligible cash or revenue, deductions,
 share or tier, period boundary, currency, rounding, statements, and treatment of
@@ -30,6 +22,32 @@ record IDs, units, period scope, and opening state. Link versioned validations w
 they implement the agreed admission rules. Present their material checks in plain
 English or an appendix. Identify what evidence establishes eligibility, completeness,
 or authorization, and retain the original facts when preparing input files.
+
+## Readable SPL style guide
+
+- Name derived values the way the parties name them in the agreement. Declare
+  each value where its calculation appears and use the same phrase in later
+  rules and reports. Introduce an intermediate name when the reader needs to
+  inspect or reuse that result. Use `Readable SPL 2.` when supported by the
+  pinned compiler. [Grammar and examples](../../../../docs/spl/readable-v2-grammar.md)
+- Put the settlement period, recipient, inclusion rules, calculation basis,
+  rate, rounding point, recovery, and closing balance where a participant can
+  trace what happens to the money. State exactly which records qualify and
+  whether a failed condition excludes a row or blocks the settlement.
+- Put checks on the supplied fields and opening state in `Before settlement:`
+  when they can run before the calculation. Keep checks that depend on a
+  filtered collection, selected quote, or calculated balance next to that
+  result. Show the order where it determines what happens on failure.
+- Use the footer for typed inputs, field paths, external report and state keys,
+  and named policy links. Make policy choices that change eligibility, timing,
+  money, or carry visible in the schedule or in an expressly incorporated
+  policy the participant can inspect. Keep collection and value definitions
+  in the calculation that uses them.
+- Read the schedule back against the deal with the participant. Show what gets
+  reported and what carries into the next period. Use the installed compiler
+  to check the exact draft before presenting it as executable. If the pinned
+  version only supports the earlier Readable syntax, use its supported forms
+  and make any appendix calculations available for review.
 
 ## Offer examples before approval
 

@@ -166,6 +166,10 @@ def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
     lines = _lines(source, source_name)
     if not lines or not lines[0].text.startswith("Participation Schedule for "):
         raise ParseError("READABLE_SYNTAX_ERROR", "Expected Participation Schedule for <title>", lines[0].span if lines else {})
+    if len(lines) > 1 and lines[1].text == "Readable SPL 2.":
+        from .readable_v2 import expand_v2
+
+        return expand_v2(lines)
     footers = [i for i, line in enumerate(lines) if line.text == "Bindings:"]
     if len(footers) != 1:
         _error(lines[0], "Exactly one explicit Bindings: footer is required")
