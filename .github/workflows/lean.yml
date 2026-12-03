@@ -40,6 +40,7 @@ jobs:
       - run: lake env lean --run Tests/SPLValidateIR.lean
       - run: lake env lean --run Tests/SPLCalendar.lean
       - run: lake env lean --run Tests/SPLQuantities.lean
+      - run: lake env lean Tests/SPLFxSemantics.lean
       - run: lake env lean --run Tests/SPLTrace.lean
       - run: lake env lean --run Tests/SPLPriority.lean
       - run: lake env lean --run Tests/SPLCollections.lean
@@ -53,7 +54,7 @@ jobs:
       - run: |
           python3 -B -m unittest Tests.test_rights_workflow Tests.test_royalties_skill_package \
             Tests.test_royalties_skill_sandbox
-      - run: python3 -B -m unittest Tests.test_readable_review Tests.test_readable_v2
+      - run: python3 -B -m unittest Tests.test_readable_review Tests.test_readable_v2 Tests.test_verification_fx
 
   regression:
     name: Windows regression (${{ matrix.shard }})

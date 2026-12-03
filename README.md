@@ -43,8 +43,10 @@ semantic scope, separate backend/evidence axes and remaining gaps.
 Explicit [Minute/Hour conversion](docs/spl/unit-conversion-implementation.md)
 is now integrated under owner feature `spl.usage-time/1`; the base dictionary
 remains unchanged. Its frozen candidate passes931 tests, with46 additional main
-integration checks. Native mixed currency remains reserved for the later tool
-demonstration. The `0.4.3-dev` records below are historical baselines.
+integration checks. The checked [EUR-to-USD profile](cases/verification-fx/README.md)
+is available as an opt-in. The [FX evidence index](docs/spl/fx-experiment-evidence.md)
+records the agent trials that preceded integration. The `0.4.3-dev` records
+below are historical baselines.
 
 For a new implementation session, read the
 [compiler session handoff](docs/spl/session-handoff.md) after `AGENTS.md`.

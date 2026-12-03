@@ -48,12 +48,10 @@ policy, present the exact new review for explicit approval before settlement.
 
 ## Multi-currency demonstration
 
-Use an explicit typed-currency requirement to test native extension when the
-demonstration is authorized. The baseline admits native USD and already has a
-record-backed FX representation. Check whether that representation faithfully
-answers the participant's requirements. A request for native checked currencies
-and conversions can be a real capability gap even when the arithmetic is
-expressible using records. Keep explicit directed quotes, date and evidence
-selection, payout currency, and rounding visible in the approval and examples.
-See the [owner scope decision](../../../../docs/spl/ld03-owner-decision.md) and
-[extension demonstration plan](../../../../docs/spl/self-modifying-compiler-demo-plan.md).
+The integrated [EUR-to-USD profile](../../../../cases/verification-fx/README.md)
+supports native typed EUR receipts for USD settlement. Check the installed
+compiler and use the existing feature when it fits the agreement. Keep quote
+direction, date and evidence selection, payout currency, and rounding visible
+in the approval and examples. To reproduce the dynamic extension experiment,
+start from its pinned pre-FX baseline, which supports record-backed arithmetic.
+See the [FX evidence index](../../../../docs/spl/fx-experiment-evidence.md).

@@ -5,13 +5,14 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from spl_compiler.codecs import DataError, exact, write_json
-from spl_compiler.lean_tools import ROOT
+from spl_compiler.codecs import DataError, exact, read_json, write_json
+from spl_compiler.lean_tools import ROOT, preflight_schedule
 from spl_compiler.source_verification import check_source
 from spl_compiler.verification import certify, run
 
 
 SOURCE = ROOT / "cases/verification-fx/north-harbor.spl"
+EXAMPLES = ROOT / "docs/spl/examples/readable-review"
 
 
 def receipt(receipt_id, amount, currency):
@@ -35,12 +36,56 @@ class VerificationFXTests(unittest.TestCase):
                     with self.assertRaises(DataError) as caught:
                         check_source(path)
                     self.assertEqual(caught.exception.code, code)
+                    with self.assertRaises(DataError) as caught:
+                        preflight_schedule(path)
+                    self.assertEqual(caught.exception.code, code)
 
             path.write_text(source.replace("convert_eur_to_usd(r.amount,",
                                            "convert_eur_to_usd(USD 1,"), encoding="utf-8")
             with self.assertRaises(DataError) as caught:
                 check_source(path)
             self.assertEqual(caught.exception.code, "TYPE_MISMATCH")
+            with self.assertRaises(DataError) as caught:
+                preflight_schedule(path)
+            self.assertEqual(caught.exception.code, "TYPE_MISMATCH")
+
+    def test_readable_v2_certified_settlement_and_quote_admission(self):
+        source = EXAMPLES / "north-harbor-fx-v2.spl"
+        facts = read_json(EXAMPLES / "north-harbor-fx.inputs.json")
+        with tempfile.TemporaryDirectory(prefix="spl-fx-v2-") as directory:
+            root = Path(directory)
+            bundle = root / "bundle"
+            bindings = root / "facts.json"
+            certify(source, bundle)
+            for label, domestic, gross, royalty in (("mixed", True, 150, 15), ("EUR only", False, 110, 11)):
+                with self.subTest(label=label):
+                    sample = deepcopy(facts)
+                    if not domestic:
+                        sample["inputs"]["usd_receipts"] = []
+                    write_json(bindings, sample)
+                    result = run(bundle, bindings)
+                    self.assertEqual(result["status"], "calculated", result)
+                    self.assertEqual(result["diagnostics"], [])
+                    self.assertEqual(result["closing"], {})
+                    statement = result["emissions"]["payable"]
+                    self.assertEqual(exact(statement["gross"]), gross)
+                    self.assertEqual(exact(statement["payable"]), royalty)
+
+            quote, = facts["inputs"]["quotes"]
+            for case, extra, reason in (
+                ("wrong direction", [{**quote, "from_currency": "USD", "to_currency": "EUR"}],
+                 "FX_QUOTE_DIRECTION"),
+                ("valid and reversed", [quote, {**quote, "id": "nh-q2", "from_currency": "USD",
+                                                 "to_currency": "EUR"}], "NH_FX_QUOTE_AMBIGUOUS"),
+            ):
+                with self.subTest(case=case):
+                    sample = deepcopy(facts)
+                    sample["inputs"]["quotes"] = extra
+                    write_json(bindings, sample)
+                    blocked = run(bundle, bindings)
+                    self.assertEqual(blocked["status"], "blocked", blocked)
+                    self.assertEqual(blocked["diagnostics"], [{"code": reason}])
+                    self.assertEqual((blocked["emissions"], blocked["closing"]), ({}, {}))
 
     def test_certified_exact_fx_then_round_once_and_reject_unusable_quotes(self):
         quote = {"id": "nh-q1", "evidence_ref": "source:nh-q1", "effective_date": "2026-03-10",

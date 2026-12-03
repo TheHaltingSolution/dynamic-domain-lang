@@ -1,5 +1,9 @@
 # Owner decision: reserve mixed currency for the later compiler tool
 
+This is the historical scope decision for the pre-FX baseline. The
+[FX evidence index](fx-experiment-evidence.md) records the later agent trials
+and integration.
+
 23 November 2026. **Decision recorded; native FX remains out of current work.**
 
 The owner accepts mixed-currency contracts as the future dynamic-compiler

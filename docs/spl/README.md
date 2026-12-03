@@ -9,6 +9,8 @@ The [Readable SPL bindings proposal](readable-bindings-design.md) explores
 compiler-resolved names and visible collection rules for the three demos.
 The [Readable SPL 2 grammar](readable-v2-grammar.md) describes the opt-in
 implementation and links the executable examples.
+The [FX evidence index](fx-experiment-evidence.md) traces the native EUR-to-USD
+feature from the original agent trials to integration.
 See the [full North Harbor review draft](examples/readable-review/north-harbor-bindings-draft.md)
 and the [saved royalties follow-up items](royalties-follow-up.md).
 

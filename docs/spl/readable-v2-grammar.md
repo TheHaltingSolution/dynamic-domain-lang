@@ -95,5 +95,6 @@ interface mappings. Both frontends lower independently to the same core.
 The executable examples cover [First Light's monthly validation](examples/readable-review/first-light-v2.spl),
 [Quiet Bay's advance recovery and carry](examples/readable-review/quiet-bay-v2.spl),
 and [North Harbor's typed conversion](examples/readable-review/north-harbor-fx-v2.spl).
-Use the isolated FX candidate for North Harbor. Existing schedules can use the
-earlier Readable surface for forms outside this grammar.
+North Harbor declares `uses "spl.fx.eur-usd/1"` to enable the checked conversion.
+Existing schedules can use the earlier Readable surface for forms outside this
+grammar.
