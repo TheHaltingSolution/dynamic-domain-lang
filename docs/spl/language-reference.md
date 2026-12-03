@@ -8,6 +8,13 @@ branches, closing clauses and reports. Its explicit supporting bindings expand
 to the grammar below and the same validated typed IR. The original grammar
 remains supported; arbitrary legal prose is not interpreted at execution.
 
+The [Readable SPL grammar](readable-language.md#closed-grammar) also defines
+named reports, explicit rounding and totals, and a technical appendix for
+policy incorporations, required checks, and bindings. `Account for each
+calendar month.` checks the supplied period through `is_calendar_month`,
+which requires the first day of a Gregorian month through the first day of
+the following month, with the end excluded.
+
 Research reconciliation addendum: 20 November 2026. The Lionsgate case below now
 requires separate outside-hurdle and work-level gate evidence and distinguishes
 basis-stage video-return reserves from a synthetic payment holdback. This is a

@@ -1,0 +1,96 @@
+{
+  "periods": [
+    {
+      "scope": {
+        "agreement_id": "cedar-frame-riley-chen-quiet-bay",
+        "participant_id": "riley-chen",
+        "asset_id": "quiet-bay",
+        "period": {
+          "start": "2026-01-01",
+          "end": "2026-02-01"
+        },
+        "month_index": "0"
+      },
+      "receipts": [
+        {
+          "fact_id": "jan-r1",
+          "asset_id": "quiet-bay",
+          "receipt_date": "2026-01-10",
+          "amount": {
+            "value": "100.00",
+            "currency": "USD"
+          },
+          "eligible": true
+        }
+      ],
+      "costs": [
+        {
+          "fact_id": "jan-c1",
+          "asset_id": "quiet-bay",
+          "posting_date": "2026-01-19",
+          "amount": {
+            "value": "20.00",
+            "currency": "USD"
+          },
+          "allowed": true,
+          "posted": true,
+          "documentation_ref": {
+            "some": "participant-ledger/in05.md#jan-c1"
+          }
+        }
+      ]
+    },
+    {
+      "scope": {
+        "agreement_id": "cedar-frame-riley-chen-quiet-bay",
+        "participant_id": "riley-chen",
+        "asset_id": "quiet-bay",
+        "period": {
+          "start": "2026-02-01",
+          "end": "2026-03-01"
+        },
+        "month_index": "1"
+      },
+      "receipts": [
+        {
+          "fact_id": "feb-r1",
+          "asset_id": "quiet-bay",
+          "receipt_date": "2026-02-11",
+          "amount": {
+            "value": "68.00",
+            "currency": "USD"
+          },
+          "eligible": true
+        }
+      ],
+      "costs": [
+        {
+          "fact_id": "feb-c1",
+          "asset_id": "quiet-bay",
+          "posting_date": "2026-02-21",
+          "amount": {
+            "value": "8.00",
+            "currency": "USD"
+          },
+          "allowed": true,
+          "posted": true,
+          "documentation_ref": {
+            "some": "participant-ledger/in05.md#feb-c1"
+          }
+        }
+      ]
+    }
+  ],
+  "openings": {
+    "ledger": {
+      "agreement_id": "cedar-frame-riley-chen-quiet-bay",
+      "participant_id": "riley-chen",
+      "asset_id": "quiet-bay",
+      "next_start": "2026-01-01",
+      "balance": {
+        "value": "30.00",
+        "currency": "USD"
+      }
+    }
+  }
+}

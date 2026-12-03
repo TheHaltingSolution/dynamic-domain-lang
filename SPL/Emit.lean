@@ -236,6 +236,7 @@ mutual
         | "in_period" => pure "inPeriod"
         | "add_calendar_months" => pure "addCalendarMonths"
         | "is_calendar_quarter" => pure "isCalendarQuarter"
+        | "is_calendar_month" => pure "isCalendarMonth"
           | "instant" => pure "instant"
         | "quantize" => pure (if config.extended then "quantizeWith _spl_dimension_meanings" else "quantize")
         | "require_some" => pure "requireSome"

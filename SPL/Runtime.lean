@@ -430,6 +430,15 @@ def isCalendarQuarter (period : Value) : Eval Value := do
     | _, _, _, _ => pure (.flag false)
   | _, _ => pure (.flag false)
 
+/-- Exact Gregorian calendar-month bounds, with the end excluded. -/
+def isCalendarMonth (period : Value) : Eval Value := do
+  let start ← asText (← field period "start")
+  let finish ← asText (← field period "end")
+  pure (.flag (start.endsWith "-01" &&
+    match Calendar.addMonths start 1 "reject_invalid_day" with
+    | .ok next => next == finish
+    | .error _ => false))
+
 def quantize (value quantum mode : Value) : Eval Value := do
   unless sameDimension value quantum do throw "TYPE_MISMATCH"
   let x ← magnitude value

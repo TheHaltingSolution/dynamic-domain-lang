@@ -1,0 +1,79 @@
+Participation Schedule for Quiet Bay Monthly Participation
+
+Check Monthly ledger and opening advance.
+Eligible Receipts are the total Receipt Amount across Quiet Bay Receipts.
+Allowed Posted Costs are the total Posted Cost Amount across Quiet Bay Costs.
+Monthly Net is Eligible Receipts less Allowed Posted Costs.
+Check Nonnegative monthly net.
+For settlement with Riley Chen:
+  Exact Share is 25% of Monthly Net.
+  Rounded Share is Exact Share rounded to USD cents using half-even under USD Rounding Policy.
+  Advance Recovery is the lesser of Rounded Share and Opening Advance.
+  Payable Amount is Rounded Share less Advance Recovery.
+  Remaining Advance is Opening Advance less Advance Recovery.
+  Closing Recovery Ledger is the ledger updated at month end.
+  Report Participation Statement as Agreement, Participant, Asset, Month, Monthly Net, Rounded Share, Advance Recovery, Payable Amount, Remaining Advance.
+
+Appendix:
+Incorporate policy "money-rounding@1".
+Validation Monthly ledger and opening advance:
+  Require Period opens at the prior close or fail "ADVANCE_PERIOD_DISCONTINUITY".
+  Require Period spans one calendar month or fail "INVALID_MONTH_BOUNDARY".
+  Require Scope matches the recovery ledger or fail "ADVANCE_SCOPE_MISMATCH".
+  Require Opening Advance is at least USD 0 or fail "ADVANCE_NEGATIVE_OPENING".
+  Require January opens with the paid advance or fail "JANUARY_OPENING_ADVANCE_MISMATCH".
+  Require Included receipts are dated in the month or fail "RECEIPT_OUTSIDE_PERIOD".
+  Require Included costs are posted in the month or fail "POSTING_COST_OUTSIDE_PERIOD".
+  Require Included receipt IDs are unique or fail "RECEIPT_DUPLICATE_FACT_ID".
+  Require Included cost IDs are unique or fail "POSTING_COST_DUPLICATE_FACT_ID".
+Validation Nonnegative monthly net:
+  Require Monthly Net is at least USD 0 or fail "NEGATIVE_NET".
+
+Bindings:
+  Schedule QuietBayMonthlyParticipation.
+  Using language "spl/0.1-draft" core "spl-core/0.1-draft" schema "spl-data/0.1-draft".
+  input scope: {agreement_id: Id<Agreement>, participant_id: Id<Participant>, asset_id: Id<Asset>, period: Period, month_index: Nat};
+  input receipts: List<{fact_id: Id<Fact>, asset_id: Id<Asset>, receipt_date: Date, amount: Money<USD>, eligible: Bool}>;
+  input costs: List<{fact_id: Id<Fact>, asset_id: Id<Asset>, posting_date: Date, amount: Money<USD>, allowed: Bool, posted: Bool, documentation_ref: Option<Text>}>;
+  opening ledger: {agreement_id: Id<Agreement>, participant_id: Id<Participant>, asset_id: Id<Asset>, next_start: Date, balance: Money<USD>} from "quiet-bay/advance-recovery";
+  define admitted_receipts = filter(receipts, row => row.asset_id == scope.asset_id and row.eligible);
+  define admitted_costs = filter(costs, row => row.asset_id == scope.asset_id and row.allowed and row.posted and get_or(row.documentation_ref, "") != "");
+  Settle "Riley Chen" with scope.participant_id.
+  Bind "Period opens at the prior close" to scope.period.start == ledger.next_start.
+  Bind "Period spans one calendar month" to scope.period.start == add_calendar_months(date "2026-01-01", scope.month_index, "reject_invalid_day") and scope.period.end == add_calendar_months(scope.period.start, 1, "reject_invalid_day").
+  Bind "Scope matches the recovery ledger" to scope.agreement_id == ledger.agreement_id and scope.participant_id == ledger.participant_id and scope.asset_id == ledger.asset_id.
+  Bind "Opening Advance" to ledger.balance.
+  Bind "January opens with the paid advance" to scope.period.start != date "2026-01-01" or ledger.balance == USD 30.00.
+  Bind "Included receipts are dated in the month" to sum(admitted_receipts, row => if in_period(row.receipt_date, scope.period) then 0 else 1) == 0.
+  Bind "Included costs are posted in the month" to sum(admitted_costs, row => if in_period(row.posting_date, scope.period) then 0 else 1) == 0.
+  Bind "Included receipt IDs are unique" to sum(entries(group_by(admitted_receipts, row => row.fact_id)), group => if sum(group.value, row => 1) > 1 then 1 else 0) == 0.
+  Bind "Included cost IDs are unique" to sum(entries(group_by(admitted_costs, row => row.fact_id)), group => if sum(group.value, row => 1) > 1 then 1 else 0) == 0.
+  Bind "Eligible Receipts" to eligible_receipts.
+  Bind "Allowed Posted Costs" to allowed_posted_costs.
+  Bind "Monthly Net" to monthly_net.
+  Bind "Exact Share" to exact_share.
+  Bind "Rounded Share" to rounded_share.
+  Bind "Advance Recovery" to advance_recovery.
+  Bind "Payable Amount" to payable_amount.
+  Bind "Remaining Advance" to closing_advance_balance.
+  Bind "Recovery Ledger" to ledger.
+  Bind "the ledger updated at month end" to {agreement_id: ledger.agreement_id, participant_id: ledger.participant_id, asset_id: ledger.asset_id, next_start: scope.period.end, balance: closing_advance_balance}.
+  Bind "Agreement" to scope.agreement_id.
+  Bind "Participant" to settlement_participant.
+  Bind "Asset" to scope.asset_id.
+  Bind "Month" to scope.period.
+  Field "Agreement" as agreement_id.
+  Field "Participant" as participant_id.
+  Field "Asset" as asset_id.
+  Field "Month" as period.
+  Field "Monthly Net" as net.
+  Field "Rounded Share" as share.
+  Field "Advance Recovery" as recovery.
+  Field "Payable Amount" as payable.
+  Field "Remaining Advance" as closing_advance.
+  Bind "USD Rounding Policy" to round_usd.
+  Bind "Receipt Amount" to row.amount.
+  Bind "Posted Cost Amount" to row.amount.
+  Iterate "Quiet Bay Receipts" as row in admitted_receipts into quiet_bay_receipt_rows.
+  Iterate "Quiet Bay Costs" as row in admitted_costs into quiet_bay_cost_rows.
+  Field "Participation Statement" as participation.

@@ -561,8 +561,8 @@ partial def inferRawWith (settings : Inference) (context : Context) (expression 
       let _ ← inferWith settings context a (some dateTy)
       let _ ← inferWith settings context b (some periodTy)
       return boolTy
-    if name == "is_calendar_quarter" then
-      let [period] := args | return ← error "BUILTIN_ARITY" "is_calendar_quarter requires one Period" span
+    if name == "is_calendar_quarter" || name == "is_calendar_month" then
+      let [period] := args | return ← error "BUILTIN_ARITY" (name ++ " requires one Period") span
       let _ ← inferWith settings context period (some periodTy)
       return boolTy
     if name == "quantize" then

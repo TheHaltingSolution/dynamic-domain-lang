@@ -1,0 +1,46 @@
+{
+  "inputs": {
+    "quotes": [
+      {
+        "id": "nh-q1",
+        "from_currency": "EUR",
+        "effective_date": "2026-03-10",
+        "to_currency": "USD",
+        "usd_per_eur": "1.10",
+        "evidence_ref": "synthetic:nh-q1"
+      }
+    ],
+    "pool_id": "settlement-gross",
+    "imani_brooks_id": "imani-brooks",
+    "period": {
+      "start": "2026-03-01",
+      "end": "2026-04-01"
+    },
+    "agreement_id": "north-harbor",
+    "usd_receipts": [
+      {
+        "id": "nh-usd-1",
+        "receipt_date": "2026-03-10",
+        "eligible": true,
+        "amount": {
+          "value": "40.00",
+          "currency": "USD"
+        },
+        "source_ref": "synthetic:nh-usd-1"
+      }
+    ],
+    "eur_receipts": [
+      {
+        "id": "nh-eur-1",
+        "receipt_date": "2026-03-10",
+        "eligible": true,
+        "amount": {
+          "value": "100.00",
+          "currency": "EUR"
+        },
+        "source_ref": "synthetic:nh-eur-1"
+      }
+    ]
+  },
+  "openings": {}
+}

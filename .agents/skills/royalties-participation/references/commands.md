@@ -1,45 +1,94 @@
-# Certified pilot command workflow
+# Review, certify, and settle an agreement
 
-Run from the checkout root with Python and the pinned Lean toolchain. The [setup instructions](../../../../README.md) locate the shared project environment. If `python` on this workstation resolves to the Windows Store alias, use `environment/python/python.exe` under the external project root. Run `lake build` before the first use. Give each agreement its own working directory outside Git, with a fresh output directory for each settlement period.
+Run from the project checkout with Python and the Lean version pinned by
+`lean-toolchain`. Run `lake build` from that checkout. The
+[repository setup](../../../../README.md) describes the project toolchain and
+Windows environment. Store participant inputs and generated results in an
+agreement workspace outside tracked source files.
 
-The executable profile has fixed templates for exactly two eligible USD receipts with distinct original IDs, a fixed 50% share, half-even rounding to cents and no opening state. The templates differ in whether rounding happens once on the aggregate or separately for each receipt. Eligibility and membership in the period or batch come from the participant's supplied facts. The same certified schedule can run on later inputs within its stated domain. Review or draft other agreements separately when their executable rules differ.
+## Prepare an exact review
 
-## Draft and preview
+Prepare the English wording or reviewed clause interpretation in `TERMS.md`,
+the authored schedule in `SOURCE.spl`, and the resolved link manifest when
+using linked policies or validators. Use a new workspace for each revised
+review. Choose `series` for the artifact's ordered period loop.
 
-```text
-python -m spl_compiler.royalties init WORKSPACE --rounding aggregate
-python -m spl_compiler.royalties preview WORKSPACE SAMPLE.json
-```
-
-Use `--rounding row` for the per-receipt schedule. Use a new directory for `WORKSPACE`. Open `WORKSPACE/agreement.spl` and review its terms, the linked policy and inputs with the participant. Supply one or more sample files to `preview`. Each sample supplies two distinct, nonempty ASCII receipt IDs and exact USD values as decimal strings or normalized rational objects.
-
-```json
-{
-  "receipts": [
-    {"id": "receipt-1", "amount": "0.01"},
-    {"id": "receipt-2", "amount": "0.01"}
-  ]
-}
-```
-
-The preview shows independent rounding alternatives in `half_even_usd_cents` and checks the interpreted draft against its selected alternative. Report the expected results and actual preview to the participant. Identify `review_sha256` and what the participant would approve, including the linked policy. Use approval and certification to unlock settlement runs.
-
-## Record approval and compile
-
-After the participant explicitly approves the current review and policy, use the approved digest from that review.
+Use the exact approved module revisions in the manifest. The advance recovery
+example provides a registry-backed exporter that can serve as a reference.
 
 ```text
-python -m spl_compiler.royalties approve WORKSPACE REVIEW_SHA256
-python -m spl_compiler.royalties compile WORKSPACE
+python -m cases.verification-combinations.link_manifest LINK.json
 ```
-
-The command records the selected review identity. The conversation records who authorized it and their actual instruction. If the compiler reports a problem, use its diagnostic and keep calculation and settlement claims at the stage actually reached.
-
-## Settle and reload
 
 ```text
-python -m spl_compiler.royalties run WORKSPACE PERIOD.json OUTPUT_DIR
-python -m spl_compiler.royalties reload OUTPUT_DIR
+python -m spl_compiler.rights review WORKSPACE TERMS.md SOURCE.spl --mode single
+python -m spl_compiler.rights review SERIES_WORKSPACE TERMS.md SOURCE.spl --link LINK.json --mode series
 ```
 
-Use the IDs and amounts from the original receipts in `PERIOD.json` with the same shape as the samples. From the reloaded result, check `status` is `calculated`, read the USD amount in `results.participation.value`, and inspect `closing_state` and `certificate`. The pilot calculation returns an empty closing state and the certificate identity checked for that run. Present any blocked result with the supplied diagnostics. Payment issuance is a separate participant action.
+Present the review and its returned `review_sha256` to the participant. In
+Codex, use absolute Markdown file links such as
+`[Reviewed schedule](/C:/work/review/schedule.spl)` on Windows or
+`[Reviewed schedule](/work/review/schedule.spl)` on POSIX. Apply the same
+link format to the completed `result.json` after reload. For an
+optional example, build bindings using the schedule's declared input and opening
+types, then run the preview. Repeat for any additional samples the user accepts.
+The preview compiles and checks a private candidate and returns a sample outcome.
+The settlement workspace still needs explicit approval and compilation.
+
+```text
+python -m spl_compiler.rights preview WORKSPACE SAMPLE.json
+```
+
+For a single period, use a JSON envelope with `inputs` and `openings`. For a
+series, use `periods` as an ordered array of input objects with one initial
+`openings` object. Use exact decimal strings or reduced rational objects for
+numeric facts and the declared tags for units and currencies. See the pinned
+[compiled artifact interface](../../../../docs/spl/general-verification-design.md)
+and [advance recovery example](../../../../cases/verification-combinations/README.md).
+
+## Record explicit approval and compile
+
+After the participant explicitly approves the exact reviewed agreement and linked
+policy, record the returned digest. The conversation records who authorized it
+and what they approved. Skipped or blocked examples remain separate from approval.
+
+```text
+python -m spl_compiler.rights approve WORKSPACE REVIEW_SHA256
+python -m spl_compiler.rights compile WORKSPACE
+```
+
+The default uses the pinned Lean runner for the certified settlement. On Windows
+with the native toolchain configured, use `compile WORKSPACE --native` for an
+ahead-of-time executable and its build record. Later runs use the engine selected
+at compilation. Report the checked artifact identity and its supported inputs
+after success. If certification fails, retain the diagnostic and follow
+the [compiler repair and extension guide](compiler-changes.md).
+
+## Use accounting inputs
+
+Ask the participant to upload the specific records the schedule requires. Prepare
+the bindings from those records using the declared interface. When an upload
+requires mapping, keep original IDs and exact values, and resolve unknown
+scope, currency, period, or opening state before running.
+
+```text
+python -m spl_compiler.rights run WORKSPACE PERIOD.json OUTPUT_DIR
+python -m spl_compiler.rights reload OUTPUT_DIR
+```
+
+For a successor period, include complete typed `openings` in the new bindings.
+Keep the required currency tag for Money and unit tags for dimensional values.
+Use the prior completed output and a new output directory.
+
+```text
+python -m spl_compiler.rights run WORKSPACE NEXT_PERIOD.json NEXT_OUTPUT_DIR --predecessor PRIOR_OUTPUT_DIR
+```
+
+The command verifies a completed predecessor from the same review and certificate
+and compares the supplied openings with its complete closing values. The authored
+SPL supplies any economic scope and period continuity checks.
+
+Report amounts, relevant closing state, and diagnostics from the reloaded
+completed result. For a series, report the relevant periods and the final balance.
+Record a blocked result as blocked. Payment issuance is a separate participant
+action. Retain the reviewed workspace and completed output for later periods.

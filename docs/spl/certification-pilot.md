@@ -4,7 +4,7 @@ The royalties participation skill leads a participant from terms and worked
 examples to a reviewed Readable SPL draft, approval, compilation, and later
 settlement runs. In a project conversation, invoke `$royalties-participation`.
 The repository includes the [skill](../../.agents/skills/royalties-participation/SKILL.md)
-and the [command walkthrough](../../.agents/skills/royalties-participation/references/commands.md).
+and the [pilot command walkthrough](../../.agents/skills/royalties-participation/references/pilot-commands.md).
 
 ## Certified schedules and observations
 

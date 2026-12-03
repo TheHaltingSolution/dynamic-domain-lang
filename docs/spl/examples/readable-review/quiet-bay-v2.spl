@@ -1,0 +1,85 @@
+Participation Schedule for Quiet Bay Monthly Participation
+Readable SPL 2.
+
+Incorporate policy "money-rounding@1".
+
+Admitted Receipt Rows are select each Receipt in Receipt Feed
+  where (Receipt's Asset is Asset and Receipt's Eligible).
+Admitted Posted Cost Rows are select each Cost in Cost Feed
+  where (Cost's Asset is Asset and Cost's Allowed and Cost's Posted
+    and (Cost's Documentation Reference has documented text)).
+
+Require every Receipt in Admitted Receipt Rows satisfies (Receipt's Receipt Date is in Reporting Period) or fail "RECEIPT_OUTSIDE_PERIOD".
+Require every Cost in Admitted Posted Cost Rows satisfies (Cost's Posting Date is in Reporting Period) or fail "POSTING_COST_OUTSIDE_PERIOD".
+Require Original Fact ID is unique within Admitted Receipt Rows or fail "RECEIPT_DUPLICATE_FACT_ID".
+Require Original Fact ID is unique within Admitted Posted Cost Rows or fail "POSTING_COST_DUPLICATE_FACT_ID".
+
+Eligible Receipts are the total Receipt's Amount for each Receipt in Admitted Receipt Rows.
+Allowed Posted Costs are the total Cost's Amount for each Cost in Admitted Posted Cost Rows.
+Monthly Net is Eligible Receipts less Allowed Posted Costs.
+Require Monthly Net is at least USD 0.00 or fail "NEGATIVE_NET".
+
+For settlement with Riley Chen:
+  Exact Share is 25% of Monthly Net.
+  Rounded Share is Exact Share rounded to USD cents using half-even under USD Rounding Policy.
+  Advance Recovery is the lesser of Rounded Share and Opening Advance.
+  Payable Amount is Rounded Share less Advance Recovery.
+  Remaining Advance is Opening Advance less Advance Recovery.
+  Closing Recovery Ledger is record of Agreement as Opening Agreement,
+    Participant as Opening Participant, Asset as Opening Asset,
+    Next Period Start as (the end of Reporting Period), Balance as Remaining Advance.
+  Report Participation Statement as record of Agreement, Participant as Riley Chen,
+    Asset, Month as Reporting Period, Monthly Net, Rounded Share, Advance Recovery,
+    Payable Amount, Remaining Advance.
+
+Before settlement:
+  Require (the start of Reporting Period) is Next Period Start or fail "ADVANCE_PERIOD_DISCONTINUITY".
+  Require ((the start of Reporting Period) is (date "2026-01-01" advanced by Month Index calendar months))
+    and ((the end of Reporting Period) is ((the start of Reporting Period) advanced by 1 calendar months))
+    or fail "INVALID_MONTH_BOUNDARY".
+  Require Opening Agreement is Agreement and Opening Participant is Riley Chen and Opening Asset is Asset or fail "ADVANCE_SCOPE_MISMATCH".
+  Require Opening Advance is at least USD 0.00 or fail "ADVANCE_NEGATIVE_OPENING".
+  Require ((the start of Reporting Period) is not date "2026-01-01") or (Opening Advance is USD 30.00) or fail "JANUARY_OPENING_ADVANCE_MISMATCH".
+
+Bindings:
+  Schedule QuietBayMonthlyParticipation.
+  Using language "spl/0.1-draft" core "spl-core/0.1-draft" schema "spl-data/0.1-draft".
+  input scope: {agreement_id: Id<Agreement>, participant_id: Id<Participant>, asset_id: Id<Asset>, period: Period, month_index: Nat};
+  input receipts: List<{fact_id: Id<Fact>, asset_id: Id<Asset>, receipt_date: Date, amount: Money<USD>, eligible: Bool}>;
+  input costs: List<{fact_id: Id<Fact>, asset_id: Id<Asset>, posting_date: Date, amount: Money<USD>, allowed: Bool, posted: Bool, documentation_ref: Option<Text>}>;
+  opening ledger: {agreement_id: Id<Agreement>, participant_id: Id<Participant>, asset_id: Id<Asset>, next_start: Date, balance: Money<USD>} from "quiet-bay/advance-recovery";
+  Input "Agreement" is scope.agreement_id.
+  Input "Riley Chen" is scope.participant_id.
+  Input "Asset" is scope.asset_id.
+  Input "Reporting Period" is scope.period.
+  Input "Month Index" is scope.month_index.
+  Input "Receipt Feed" is receipts.
+  Input "Cost Feed" is costs.
+  Input "Opening Agreement" is ledger.agreement_id.
+  Input "Opening Participant" is ledger.participant_id.
+  Input "Opening Asset" is ledger.asset_id.
+  Input "Next Period Start" is ledger.next_start.
+  Input "Opening Advance" is ledger.balance.
+  Column "Original Fact ID" as fact_id.
+  Column "Asset" as asset_id.
+  Column "Receipt Date" as receipt_date.
+  Column "Posting Date" as posting_date.
+  Column "Amount" as amount.
+  Column "Eligible" as eligible.
+  Column "Allowed" as allowed.
+  Column "Posted" as posted.
+  Column "Documentation Reference" as documentation_ref.
+  Field "Agreement" as agreement_id.
+  Field "Participant" as participant_id.
+  Field "Asset" as asset_id.
+  Field "Next Period Start" as next_start.
+  Field "Balance" as balance.
+  Field "Month" as period.
+  Field "Monthly Net" as net.
+  Field "Rounded Share" as share.
+  Field "Advance Recovery" as recovery.
+  Field "Payable Amount" as payable.
+  Field "Remaining Advance" as closing_advance.
+  Field "Participation Statement" as participation.
+  Closing "Recovery Ledger" as ledger.
+  Policy "USD Rounding Policy" as round_usd.

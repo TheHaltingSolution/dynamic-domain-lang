@@ -97,15 +97,88 @@ def _settlement_roles(source, roles, origins):
     return ''.join(parts)
 
 
+def _split_phrase(text, phrase):
+    inside = escaped = False
+    depth = 0
+    for offset, char in enumerate(text):
+        if not inside and not depth and text.startswith(phrase, offset):
+            return text[:offset], text[offset + len(phrase):]
+        if inside:
+            inside, escaped = escaped or char != '"', not escaped and char == '\\'
+        elif char == '"':
+            inside = True
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(0, depth - 1)
+    return None
+
+
+def _apply_appendix(rules, details):
+    preamble, validations = [], {}
+    active = None
+    for line in details:
+        if active is not None:
+            heading, checks = active
+            if line.indent > heading.indent:
+                if not line.text.startswith("Require "):
+                    _error(line, "Validation groups contain Require statements")
+                checks.append(line)
+                continue
+            if not checks:
+                _error(heading, "Validation group requires at least one Require statement")
+            active = None
+        if line.indent != 0:
+            _error(line, "Appendix statements must start in column one", "READABLE_INDENTATION")
+        if line.text.startswith("Validation ") and line.text.endswith(":"):
+            label = line.text[11:-1]
+            if not label or label in validations:
+                _error(line, "Validation group needs a unique label")
+            checks = []
+            validations[label] = checks
+            active = line, checks
+        elif line.text.startswith(("Require ", "Incorporate ")):
+            preamble.append(line)
+        else:
+            _error(line, "Expected an incorporated policy, a Require statement, or Validation name: in the appendix")
+    if active is not None and not active[1]:
+        _error(active[0], "Validation group requires at least one Require statement")
+    used = set()
+    for line in rules:
+        if line.text.startswith("Check ") and line.text.endswith("."):
+            name = line.text[6:-1]
+            if name not in validations:
+                _error(line, "Check needs a named appendix validation group")
+            checks = validations[name]
+            if len(preamble) + len(checks) > 100000:
+                _error(line, "Expanded validation exceeds 100000 statements", "RESOURCE_LIMIT")
+            preamble.extend(Line(check.text, line.indent, check.span) for check in checks)
+            used.add(name)
+        else:
+            preamble.append(line)
+    for name, checks in reversed(validations.items()):
+        if name not in used:
+            _error(checks[0], f"Unused validation group: {name}")
+    return preamble
+
+
 def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
     lines = _lines(source, source_name)
     if not lines or not lines[0].text.startswith("Participation Schedule for "):
         raise ParseError("READABLE_SYNTAX_ERROR", "Expected Participation Schedule for <title>", lines[0].span if lines else {})
+    if len(lines) > 1 and lines[1].text == "Readable SPL 2.":
+        from .readable_v2 import expand_v2
+
+        return expand_v2(lines)
     footers = [i for i, line in enumerate(lines) if line.text == "Bindings:"]
     if len(footers) != 1:
         _error(lines[0], "Exactly one explicit Bindings: footer is required")
     split = footers[0]
-    rules = lines[1:split]
+    appendices = [i for i, line in enumerate(lines[:split]) if line.text == "Appendix:"]
+    if len(appendices) > 1:
+        _error(lines[0], "Only one Appendix: heading is permitted")
+    body_end = appendices[0] if appendices else split
+    rules = lines[1:body_end]
     bindings = lines[split + 1:]
     aliases, iterations, fields, settlements, declarations = {}, {}, {}, {}, []
     support_spans = {'bindings': {}, 'iterations': {}, 'settlements': {}}
@@ -189,6 +262,23 @@ def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
         return alias_pattern.sub(replacement, text) if alias_pattern else text
 
     def expression(text):
+        if text not in aliases:
+            rounding = _split_phrase(text, " rounded to USD cents using ")
+            if rounding:
+                amount, rule = rounding
+                linked_rule = _split_phrase(rule, " under ")
+                mode, function = (linked_rule[0], names(linked_rule[1])) if linked_rule else (rule, "quantize")
+                if (amount and mode in {"half-even", "half-away-from-zero", "toward-zero", "floor", "ceiling"}
+                        and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", function)):
+                    return f'{function}({expression(amount)}, USD 0.01, "{mode.replace("-", "_")}")'
+            if text.startswith("the total "):
+                total = _split_phrase(text[10:], " across ")
+                if total and total[1] in iterations:
+                    item, collection, _ = iterations[total[1]]
+                    return f"sum({collection}, {item} => {expression(total[0])})"
+            if text.startswith("the number of ") and text[14:] in iterations:
+                item, collection, _ = iterations[text[14:]]
+                return f"sum({collection}, {item} => 1)"
         text = names(text, grouped=True)
         if text.startswith("the lesser of ") or text.startswith("the greater of "):
             prefix = "the lesser of " if text.startswith("the lesser of ") else "the greater of "
@@ -200,15 +290,21 @@ def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
         parts = re.split(r'("(?:[^"\\]|\\.)*")', text)
         for i in range(0, len(parts), 2):
             part = re.sub(r"([0-9]+(?:\.[0-9]+)?)%", lambda m: "(" + m[1] + ("" if "." in m[1] else ".0") + " / 100)", parts[i])
-            for a, b in [(" less ", " - "), (" plus ", " + "), (" of ", " * ")]:
+            for a, b in [(" is at least ", " >= "), (" is at most ", " <= "),
+                         (" is greater than ", " > "), (" is less than ", " < "),
+                         (" less ", " - "), (" plus ", " + "), (" of ", " * ")]:
                 part = part.replace(a, b)
             parts[i] = part
         return "".join(parts)
 
     def report(text, line):
-        if "," not in text or text.startswith("{"):
+        parts, rest = [], text
+        while split_field := _split_phrase(rest, ","):
+            first, rest = split_field
+            parts.append(first.strip())
+        if not parts:
             return expression(text)
-        parts = [x.strip() for x in text.split(",")]
+        parts.append(rest.strip())
         if any(x not in fields for x in parts):
             _error(line, "Every report-list name needs an explicit Field binding")
         return "{ " + ", ".join(fields[x] + ": " + expression(x) for x in parts) + " }"
@@ -218,17 +314,26 @@ def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
         if not text.endswith("."):
             _error(line, "Readable statements must end with a period")
         body = text[:-1]
-        match = re.fullmatch(r"(.+?) (?:is|are) (.+)", body)
-        if not match:
+        parts = _split_phrase(body, " is ") or _split_phrase(body, " are ")
+        if parts is None:
             _error(line, "Expected <name> is/are <expression>.")
-        target, rhs = names(match[1]), match[2]
+        target, rhs = names(parts[0]), parts[1]
         if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", target):
             _error(line, "Definition name needs an explicit identifier binding")
         citation = ""
-        if ' citing ' in rhs:
-            rhs, cited = rhs.rsplit(' citing ', 1)
+        if cited_parts := _split_phrase(rhs, " citing "):
+            rhs, cited = cited_parts
             citation = " citing " + cited
         return target, expression(rhs), citation
+
+    if not rules:
+        _error(lines[0], "At least one readable rule is required")
+    if rules[0].indent != 0:
+        _error(rules[0], "Top-level rules must start in column one", "READABLE_INDENTATION")
+    if appendices:
+        if lines[body_end].indent or lines[split].indent:
+            _error(lines[body_end], "Appendix and Bindings headings must start in column one", "READABLE_INDENTATION")
+        rules = _apply_appendix(rules, lines[body_end + 1:split])
 
     output = [(f"schedule {schedule} {metadata} {{", lines[0].span), *declarations]
     role_contexts = [None] * len(output)
@@ -331,24 +436,29 @@ def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
                 continue
             if text.startswith("Account for each ") and text.endswith("."):
                 phrase = text[17:-1]
-                if phrase != "calendar quarter" or phrase not in aliases:
-                    _error(line, "Account for each calendar quarter requires an explicit calendar quarter binding")
+                if phrase not in {"calendar quarter", "calendar month"} or phrase not in aliases:
+                    _error(line, "Account for each calendar quarter or month requires an explicit binding for that period")
                 emit("define accounting_period = " + expression(phrase) + ";", line)
-                emit('require is_calendar_quarter(accounting_period) else "READABLE_CALENDAR_QUARTER_REQUIRED";', line)
+                unit = phrase.removeprefix("calendar ")
+                emit(f'require is_calendar_{unit}(accounting_period) else "READABLE_CALENDAR_{unit.upper()}_REQUIRED";', line)
             elif text.startswith("Require ") and text.endswith("."):
-                parts = text[8:-1].rsplit(" or fail ", 1)
-                if len(parts) != 2:
+                parts = _split_phrase(text[8:-1], " or fail ")
+                if parts is None:
                     _error(line, 'Require needs or fail "DIAGNOSTIC".')
                 emit("require " + expression(parts[0]) + " else " + parts[1] + ";", line)
             elif text.startswith("Report by ") and text.endswith("."):
-                parts = text[:-1].split(": ", 1)
-                if len(parts) != 2:
+                parts = _split_phrase(text[10:-1], ": ") or _split_phrase(text[10:-1], " as ")
+                if parts is None:
                     _error(line, "Report by needs a label and expression")
                 emit("yield " + report(parts[1], line) + ";", line)
             elif text.startswith("Report ") and text.endswith("."):
-                parts = text[7:-1].split(": ", 1)
-                if len(parts) != 2:
-                    _error(line, 'Report needs "port": expression.')
+                body = text[7:-1]
+                parts = _split_phrase(body, ": ")
+                if parts is None:
+                    label, value = _split_phrase(body, " as ") or (body, body)
+                    if label not in fields:
+                        _error(line, "Natural report labels need a Field binding")
+                    parts = json.dumps(fields[label]), value
                 emit("emit " + parts[0] + " = " + report(parts[1], line) + ";", line)
             elif text.startswith("Closing "):
                 target, rhs, citation = definition(Line(text[8:], line.indent, line.span))
@@ -363,10 +473,6 @@ def expand_readable(source: str, source_name: str = "<string>") -> Expansion:
             index += 1
         return index
 
-    if not rules:
-        _error(lines[0], "At least one readable rule is required")
-    if rules[0].indent != 0:
-        _error(rules[0], "Top-level rules must start in column one", "READABLE_INDENTATION")
     block(0)
     output.append(("}", lines[-1].span))
     role_contexts.append(None)

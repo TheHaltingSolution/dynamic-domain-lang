@@ -294,6 +294,8 @@ class _Emitter:
                 return _do([], "SPL.instant " + " ".join(values))
             if name == "is_calendar_quarter":
                 return _do([], "SPL.isCalendarQuarter " + " ".join(values))
+            if name == "is_calendar_month":
+                return _do([], "SPL.isCalendarMonth " + " ".join(values))
             if name == "quantize":
                 return _do([], self.runtime("quantize") + " " + " ".join(values))
             if name == "require_some":

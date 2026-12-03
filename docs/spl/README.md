@@ -1,5 +1,17 @@
 # Screen Participation Language design
 
+Start with the [29 November research handoff](session-handoff-2026-11-29.md)
+for the current Readable syntax, trial evidence, compiler candidates, and
+next steps. Earlier handoffs preserve the decisions and evidence for their
+dated checkpoints.
+
+The [Readable SPL bindings proposal](readable-bindings-design.md) explores
+compiler-resolved names and visible collection rules for the three demos.
+The [Readable SPL 2 grammar](readable-v2-grammar.md) describes the opt-in
+implementation and links the executable examples.
+See the [full North Harbor review draft](examples/readable-review/north-harbor-bindings-draft.md)
+and the [saved royalties follow-up items](royalties-follow-up.md).
+
 The [26 November session handoff](session-handoff-2026-11-26.md) gives the
 next steps for per-contract certification from Readable SPL. The
 [testing strategy](testing-strategy.md) records which promises should be
@@ -13,6 +25,9 @@ appendices](../../cases/validation/README.md) provide linkable rules for two
 input formats.
 The [skill packaging plan](skill-packaging-plan.md) records the future package
 features, the certificate release gate, and the compiler repair workflow.
+The [source distribution guide](skill-distribution.md) describes the phase-one
+package. The [conversation sandbox](../../validation/royalties_skill/README.md)
+contains phase-two participant profiles and review criteria.
 
 The [bounded research checkpoint](release-checkpoint-2026-11-25.md) records
 the selected release profiles and measured capacity. The

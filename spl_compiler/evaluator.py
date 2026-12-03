@@ -514,6 +514,10 @@ class Evaluator:
                 result = (start.day == end.day == 1 and start.month in {1, 4, 7, 10} and
                           end.month == (1 if start.month == 10 else start.month + 3) and
                           end.year == start.year + (start.month == 10))
+            elif name == "is_calendar_month":
+                start, end = (date.fromisoformat(values[0][k]) for k in ("start", "end"))
+                result = (start.day == end.day == 1 and end.month == start.month % 12 + 1
+                          and end.year == start.year + (start.month == 12))
             elif name == "quantize":
                 result = quantize(*values)
             elif name == "require_some":

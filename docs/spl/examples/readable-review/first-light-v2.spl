@@ -1,0 +1,55 @@
+Participation Schedule for First Light Monthly Digital Rentals
+Readable SPL 2.
+
+Incorporate policy "money-rounding@1".
+
+Eligible Receipts are the total Rental's Amount for each Rental in Rental Ledger.
+Exact Share is 50% of Eligible Receipts.
+Participation is Exact Share rounded to USD cents using half-even
+  under USD Rounding Policy.
+
+Report Recipient as "Avery Reed".
+Report Period as Reporting Period.
+Report Original Receipt IDs as the list of Rental's Original Receipt ID
+  for each Rental in Rental Ledger.
+Report Eligible Receipts.
+Report Exact Share.
+Report Participation.
+
+Before settlement:
+  Require Reporting Period is a calendar month or fail "READABLE_CALENDAR_MONTH_REQUIRED".
+  Require Ledger Completeness or fail "RECEIPT_LEDGER_INCOMPLETE".
+  Require Ledger Evidence Reference is not "" or fail "RECEIPT_LEDGER_EVIDENCE".
+  Require Original Receipt ID is unique within Rental Ledger or fail "RECEIPT_ID_DUPLICATE".
+  Require every Rental in Rental Ledger satisfies
+    (Rental's Picture is "First Light" and Rental's Channel is "digital_rental")
+    or fail "RECEIPT_INELIGIBLE".
+  Require every Rental in Rental Ledger satisfies Rental's Settled or fail "RECEIPT_NOT_SETTLED".
+  Require every Rental in Rental Ledger satisfies (Rental's Refund is false) or fail "RECEIPT_REFUND_EXCLUDED".
+  Require every Rental in Rental Ledger satisfies (Rental's Settlement Date is in Reporting Period) or fail "RECEIPT_OUTSIDE_PERIOD".
+
+Bindings:
+  Schedule FirstLightRentals.
+  Using language "spl/0.1-draft" core "spl-core/0.1-draft" schema "spl-data/0.1-draft".
+  input period: Period;
+  input ledger_complete: Bool;
+  input ledger_reference: Text;
+  input receipts: List<{original_receipt_id: Id<Receipt>, picture: Text, channel: Text, settled: Bool, refund: Bool, settlement_date: Date, amount: Money<USD>}>;
+  Input "Reporting Period" is period.
+  Input "Ledger Completeness" is ledger_complete.
+  Input "Ledger Evidence Reference" is ledger_reference.
+  Input "Rental Ledger" is receipts.
+  Column "Amount" as amount.
+  Column "Original Receipt ID" as original_receipt_id.
+  Column "Picture" as picture.
+  Column "Channel" as channel.
+  Column "Settled" as settled.
+  Column "Refund" as refund.
+  Column "Settlement Date" as settlement_date.
+  Field "Recipient" as recipient.
+  Field "Period" as period.
+  Field "Original Receipt IDs" as original_receipt_ids.
+  Field "Eligible Receipts" as eligible_receipts.
+  Field "Exact Share" as exact_share.
+  Field "Participation" as participation.
+  Policy "USD Rounding Policy" as round_usd.

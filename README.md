@@ -2,14 +2,19 @@
 
 The [bounded research checkpoint](docs/spl/release-checkpoint-2026-11-25.md)
 records the selected SPL profiles and capacity evidence. Start with
-`AGENTS.md` and the [26 November session handoff](docs/spl/session-handoff-2026-11-26.md)
-for the Readable SPL certification phase and its
+`AGENTS.md` and the [29 November research handoff](docs/spl/session-handoff-2026-11-29.md)
+for the current checkpoint and the earlier handoff chain. The
+[26 November handoff](docs/spl/session-handoff-2026-11-26.md) records the
+certification phase and its
 [testing strategy](docs/spl/testing-strategy.md). The
 [release reproduction guide](docs/spl/release-reproduction.md) gives the
 frozen regression and native reserve commands.
 
-Invoke `$royalties-participation` in a project conversation to try the
-[royalties authoring skill](.agents/skills/royalties-participation/SKILL.md).
+Invoke `$royalties-participation` in a project conversation to use the
+[Rights and Royalties Management Agent](.agents/skills/royalties-participation/SKILL.md).
+The [source distribution guide](docs/spl/skill-distribution.md) covers building
+and checking a package. The [conversation sandbox](validation/royalties_skill/README.md)
+prepares isolated fictional participant trials.
 The [certification pilot](docs/spl/certification-pilot.md) explains the two
 executable Readable SPL schedules, approval workflow, proof scope, and tests.
 

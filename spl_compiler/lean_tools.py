@@ -11,7 +11,7 @@ from .codecs import DataError, fail
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / ".lake" / "build" / "lib" / "lean"
 MODULES = ["SPL/Instant", "SPL/Calendar", "SPL/Dimensions", "SPL/Runtime", "SPL/Fold", "SPL/Syntax", "SPL/Parser", "SPL/Check", "SPL/Link", "SPL/IR", "SPL/Elaborate", "SPL/IRSource", "SPL/IRArtifact", "SPL/ValidateIR",
-           "SPL/Series", "SPL/Bindings", "SPL/ContextProofs", "SPL/Emit", "SPL/Core", "SPL/Proofs", "SPL/ValidationProofs", "SPL/Trace", "SPL/Interpret", "SPL/Readable", "SPL"]
+           "SPL/Series", "SPL/Bindings", "SPL/ContextProofs", "SPL/Emit", "SPL/Core", "SPL/Proofs", "SPL/ValidationProofs", "SPL/Trace", "SPL/Interpret", "SPL/ReadableV2", "SPL/Readable", "SPL"]
 
 
 class FrontendDiagnostic(DataError):

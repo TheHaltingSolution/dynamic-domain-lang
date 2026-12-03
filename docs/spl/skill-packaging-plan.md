@@ -1,8 +1,11 @@
 # Royalties participation skill packaging plan
 
-26 November 2026. This plan defines the eventual package and its release
-behavior. Packaging, compiler repair automation, and expanded conversation
-testing are later implementation tasks.
+26 November 2026. This plan defines the package and its release behavior.
+Phase one provides the [source package](skill-distribution.md), the
+[Rights and Royalties Management Agent](../../.agents/skills/royalties-participation/SKILL.md),
+and the [conversation sandbox](../../validation/royalties_skill/README.md).
+Phase two runs the fictional participant conversations and the live
+multi-currency compiler extension exercise.
 
 ## Functionality in the final package
 
